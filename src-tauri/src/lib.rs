@@ -79,7 +79,8 @@ pub fn run() {
     init_logging();
 
     // Setup signal handlers for unsafe crashes
-    utils::signal_handler::setup_signal_handlers();
+    // Temporarily disabled due to panic on startup
+    // utils::signal_handler::setup_signal_handlers();
 
     tauri::Builder::default()
         .plugin(
