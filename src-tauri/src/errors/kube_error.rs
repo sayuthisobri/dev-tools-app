@@ -12,6 +12,10 @@ pub enum KubeError {
     Kubeconfig(String),
     #[error("[Auth] {0}")]
     KubeAuth(String),
+    #[error("[Generic] {0}")]
+    Generic(String),
+    #[error("[Serialization] {0}")]
+    Serialization(String),
 }
 
 impl From<kube::Error> for KubeError {

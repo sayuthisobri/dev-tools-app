@@ -52,8 +52,10 @@ tauri-plugin-drag = "2.1.0"
 tauri-plugin-dialog = "2.4.0"
 dirs-next = "2"
 env_logger = "0.11.8"
-kube = "2.0.1"
+kube = { version = "2.0.1", features = ["runtime", "ws"] }
 k8s-openapi = { version = "~0.26.0", features = ["latest", "schemars"] }
+tokio-stream = "0.1.17"
+futures-util = "0.3.31"
 aws-config = { version = "1.8.8", features = ["behavior-version-latest"] }
 aws-sdk-s3 = "1.108.0"
 uuid = { version = "1", features = ["v4"] }
@@ -65,6 +67,12 @@ dispatch2 = "0.3.0"
 signal-hook = "0.3.18"
 sys-info = "0.9.1"
 futures = "0.3.31"
+moka = { version = "0.12", features = ["future"] }
+dashmap = "6.1"
+circuit_breaker = "0.1"
+prometheus = "0.13"
+metrics = "0.23"
+metrics-exporter-prometheus = "0.15"
 
 [dev-dependencies]
 tempfile = "3.23.0"  # for tests with temporary files

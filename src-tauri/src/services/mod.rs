@@ -18,6 +18,10 @@ pub mod commands {
     pub use crate::services::dock_progress::commands::*;
     pub use crate::services::http::commands::*;
     pub use crate::services::kube_config::commands::*;
+    pub use crate::services::kube::resources::config::*;
+    pub use crate::services::kube::resources::cluster::*;
+    pub use crate::services::kube::resources::rbac::*;
+    pub use crate::services::kube::resources::custom::*;
     pub use crate::services::wsdl::commands::*;
     use std::env;
     use tauri::ipc::Invoke;
@@ -61,6 +65,117 @@ pub mod commands {
             generate_soap_request,
             clear_wsdl_cache,
             invalidate_wsdl_cache,
+            // ConfigMap commands
+            kube_list_configmaps,
+            kube_get_configmap,
+            kube_create_configmap,
+            kube_update_configmap,
+            kube_patch_configmap,
+            kube_delete_configmap,
+            // Secret commands
+            kube_list_secrets,
+            kube_get_secret,
+            kube_create_secret,
+            kube_update_secret,
+            kube_patch_secret,
+            kube_delete_secret,
+            // PersistentVolume commands
+            kube_list_persistent_volumes,
+            kube_get_persistent_volume,
+            kube_create_persistent_volume,
+            kube_update_persistent_volume,
+            kube_patch_persistent_volume,
+            kube_delete_persistent_volume,
+            // PersistentVolumeClaim commands
+            kube_list_persistent_volume_claims,
+            kube_get_persistent_volume_claim,
+            kube_create_persistent_volume_claim,
+            kube_update_persistent_volume_claim,
+            kube_patch_persistent_volume_claim,
+            kube_delete_persistent_volume_claim,
+            // StorageClass commands
+            kube_list_storage_classes,
+            kube_get_storage_class,
+            kube_create_storage_class,
+            kube_update_storage_class,
+            kube_patch_storage_class,
+            kube_delete_storage_class,
+            // Namespace commands
+            kube_list_namespaces,
+            kube_get_namespace,
+            kube_create_namespace,
+            kube_update_namespace,
+            kube_patch_namespace,
+            kube_delete_namespace,
+            // Node commands
+            kube_list_nodes,
+            kube_get_node,
+            kube_update_node,
+            kube_patch_node,
+            // Event commands
+            kube_list_events,
+            kube_get_event,
+            kube_create_event,
+            kube_update_event,
+            kube_patch_event,
+            kube_delete_event,
+            kube_stream_events,
+            // ComponentStatus commands
+            kube_list_component_statuses,
+            kube_get_component_status,
+            kube_get_cluster_health,
+            // ServiceAccount commands
+            kube_list_service_accounts,
+            kube_get_service_account,
+            kube_create_service_account,
+            kube_update_service_account,
+            kube_patch_service_account,
+            kube_delete_service_account,
+            // Role commands
+            kube_list_roles,
+            kube_get_role,
+            kube_create_role,
+            kube_update_role,
+            kube_patch_role,
+            kube_delete_role,
+            // RoleBinding commands
+            kube_list_role_bindings,
+            kube_get_role_binding,
+            kube_create_role_binding,
+            kube_update_role_binding,
+            kube_patch_role_binding,
+            kube_delete_role_binding,
+            // ClusterRole commands
+            kube_list_cluster_roles,
+            kube_get_cluster_role,
+            kube_create_cluster_role,
+            kube_update_cluster_role,
+            kube_patch_cluster_role,
+            kube_delete_cluster_role,
+            // ClusterRoleBinding commands
+            kube_list_cluster_role_bindings,
+            kube_get_cluster_role_binding,
+            kube_create_cluster_role_binding,
+            kube_update_cluster_role_binding,
+            kube_patch_cluster_role_binding,
+            kube_delete_cluster_role_binding,
+            // CustomResourceDefinition commands
+            kube_list_custom_resource_definitions,
+            kube_get_custom_resource_definition,
+            kube_create_custom_resource_definition,
+            kube_update_custom_resource_definition,
+            kube_patch_custom_resource_definition,
+            kube_delete_custom_resource_definition,
+            // Custom Resource commands
+            kube_list_custom_resources,
+            kube_get_custom_resource,
+            kube_create_custom_resource,
+            kube_update_custom_resource,
+            kube_patch_custom_resource,
+            kube_delete_custom_resource,
+            // Metrics commands
+            kube_get_metrics,
+            kube_get_cluster_metrics,
         ]
     }
 }
