@@ -2,7 +2,6 @@ use crate::errors::{APIError, ApiResult};
 use crate::utils::wsdl::{Wsdl, SoapVersion, NamespaceResolver};
 use std::collections::HashMap;
 use tauri::command;
-use std::fs;
 
 pub mod commands {
     use super::*;
@@ -98,6 +97,7 @@ pub mod commands {
 mod tests {
     use super::*;
 
+use std::fs;
 use tempfile::TempDir;
 
     // Mock WSDL content for testing

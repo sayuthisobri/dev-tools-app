@@ -19,6 +19,7 @@ use tracing_subscriber::{EnvFilter, Registry};
 use window_vibrancy::{apply_vibrancy, NSVisualEffectMaterial};
 
 type SharedAppState = Arc<Mutex<states::AppState>>;
+type SharedKubeClient = Arc<Mutex<Option<crate::services::kube::KubeClient>>>;
 
 fn append_env_path(new_paths: Vec<PathBuf>) {
     // Get the current PATH variable
@@ -98,6 +99,7 @@ pub fn run() {
         .plugin(tauri_plugin_system_info::init())
         // .plugin(tauri_plugin_window_state::Builder::new().build())
         .manage(SharedAppState::new(Mutex::new(states::AppState::default())))
+        .manage(SharedKubeClient::new(Mutex::new(None)))
         .setup(|app| {
             // Initialize crash reporting
             let crash_log_path = app.path().app_log_dir()?.join("msms-dev-tools-crash.log");

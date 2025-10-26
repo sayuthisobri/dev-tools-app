@@ -1,34 +1,66 @@
 use kube::config::KubeconfigError;
 use kube::Error;
 use serde::Serialize;
+use std::error::Error as StdError;
+use std::fmt;
+
+#[derive(Debug)]
+pub struct KubeErrorWrapper(pub Box<dyn StdError + Send + Sync>);
+
+impl fmt::Display for KubeErrorWrapper {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(&self.0, f)
+    }
+}
+
+impl StdError for KubeErrorWrapper {
+    fn source(&self) -> Option<&(dyn StdError + 'static)> {
+        self.0.source()
+    }
+}
+
+impl Serialize for KubeErrorWrapper {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(&self.0.to_string())
+    }
+}
 
 pub type KubeResult<T> = anyhow::Result<T, KubeError>;
 
 #[derive(Debug, thiserror::Error, Serialize)]
 pub enum KubeError {
     #[error("[Kube] {0}")]
-    Kube(String),
+    Kube(KubeErrorWrapper),
     #[error("[Config] {0}")]
-    Kubeconfig(String),
+    Kubeconfig(KubeErrorWrapper),
     #[error("[Auth] {0}")]
-    KubeAuth(String),
+    KubeAuth(KubeErrorWrapper),
     #[error("[Generic] {0}")]
-    Generic(String),
+    Generic(KubeErrorWrapper),
     #[error("[Serialization] {0}")]
-    Serialization(String),
+    Serialization(KubeErrorWrapper),
+    #[error("[Retry] Operation failed after {attempts} attempts: {source}")]
+    Retry { attempts: u32, source: KubeErrorWrapper },
+    #[error("[Timeout] Operation timed out after {duration}ms: {operation}")]
+    Timeout { duration: u64, operation: String },
+    #[error("[Connection] Connection error: {0}")]
+    Connection(KubeErrorWrapper),
 }
 
-impl From<kube::Error> for KubeError {
-    fn from(error: kube::Error) -> Self {
+impl From<Error> for KubeError {
+    fn from(error: Error) -> Self {
         match error {
-            Error::Auth(_) => KubeError::KubeAuth(error.to_string().replace("auth error: ", "")),
-            _ => KubeError::Kube(error.to_string()),
+            Error::Auth(_) => KubeError::KubeAuth(KubeErrorWrapper(Box::new(error))),
+            _ => KubeError::Kube(KubeErrorWrapper(Box::new(error))),
         }
     }
 }
 
 impl From<KubeconfigError> for KubeError {
     fn from(error: KubeconfigError) -> Self {
-        KubeError::Kubeconfig(error.to_string())
+        KubeError::Kubeconfig(KubeErrorWrapper(Box::new(error)))
     }
 }

@@ -1,18 +1,3 @@
 {
-  "rust-analyzer": {
-    "cargo": {
-      "loadOutDirsFromCheck": true
-    },
-    "checkOnSave": false,
-    "inlayHints": {
-      "enable": true
-    },
-    "workspace": {
-      "symbol": {
-        "search": {
-          "scope": "workspace"
-        }
-      }
-    }
-  }
+  
 }
