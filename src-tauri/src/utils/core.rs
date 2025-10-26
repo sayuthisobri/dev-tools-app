@@ -21,3 +21,10 @@ where
     std::fs::read_to_string(&path)
         .expect(format!("Failed to read file content: {:?}", path).as_str())
 }
+
+pub async fn read_file_async<P: AsRef<Path>>(path: P) -> anyhow::Result<String>
+where
+    P: Debug,
+{
+    tokio::fs::read_to_string(&path).await.map_err(anyhow::Error::from)
+}

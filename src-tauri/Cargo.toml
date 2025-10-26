@@ -64,6 +64,7 @@ tauri-plugin-log = "2"
 dispatch2 = "0.3.0"
 signal-hook = "0.3.18"
 sys-info = "0.9.1"
+futures = "0.3.31"
 
 [dev-dependencies]
 tempfile = "3.23.0"  # for tests with temporary files

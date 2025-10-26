@@ -3,7 +3,7 @@ use crate::errors::APIError;
 use anyhow::{Context, Result};
 // use log::trace;
 use once_cell::sync::OnceCell;
-// use base64::{engine::general_purpose, Engine as _};
+use base64::Engine;
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 use reqwest::{Body, Client, Method};
 use serde::{Deserialize, Serialize};
@@ -16,6 +16,9 @@ use std::vec;
 use tracing::debug;
 use tracing_subscriber::Layer;
 use url::Url;
+use std::fs;
+use chrono::{DateTime, Utc};
+use uuid;
 
 #[derive(Deserialize, Serialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -27,6 +30,24 @@ pub struct HTTPRequestKVParam {
 
 #[derive(Deserialize, Serialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
+pub struct SOAPAuth {
+    pub auth_type: String, // "basic", "digest", "ws-security"
+    pub username: Option<String>,
+    pub password: Option<String>,
+    pub token: Option<String>,
+}
+
+#[derive(Deserialize, Serialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct SSLConfig {
+    pub verify_ssl: bool,
+    pub client_cert_path: Option<String>,
+    pub client_key_path: Option<String>,
+    pub ca_cert_path: Option<String>,
+}
+
+#[derive(Deserialize, Serialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
 pub struct HTTPRequest {
     pub method: String,
     pub url: String,
@@ -34,6 +55,9 @@ pub struct HTTPRequest {
     pub content_type: String,
     pub headers: Vec<HTTPRequestKVParam>,
     pub query: Vec<HTTPRequestKVParam>,
+    pub auth: Option<SOAPAuth>,
+    pub ssl_config: Option<SSLConfig>,
+    pub is_soap: bool,
 }
 
 #[derive(Deserialize, Serialize, Debug)]
@@ -44,7 +68,7 @@ pub struct RequestTimeout {
     pub read: u64,
 }
 
-#[derive(Deserialize, Serialize, Debug, Default)]
+#[derive(Deserialize, Serialize, Debug, Default, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct HTTPStats {
     pub remote_addr: String,
@@ -67,7 +91,7 @@ impl HTTPStats {
     }
 }
 
-#[derive(Deserialize, Serialize, Debug)]
+#[derive(Deserialize, Serialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct HTTPResponse {
     pub url: String,
@@ -78,6 +102,31 @@ pub struct HTTPResponse {
     pub body: String,
     pub stats: HTTPStats,
     pub length: u64,
+}
+
+#[derive(Deserialize, Serialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct RequestHistory {
+    pub id: String,
+    pub timestamp: DateTime<Utc>,
+    pub request: HTTPRequest,
+    pub response: Option<HTTPResponse>,
+    pub environment: String,
+}
+
+#[derive(Deserialize, Serialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct EnvironmentVariable {
+    pub key: String,
+    pub value: String,
+    pub enabled: bool,
+}
+
+#[derive(Deserialize, Serialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Environment {
+    pub name: String,
+    pub variables: Vec<EnvironmentVariable>,
 }
 
 struct JsonVisitor<'a>(&'a mut BTreeMap<String, String>);
@@ -110,7 +159,55 @@ pub async fn request(
     if current_url.scheme() == "https" {
         trace.tls();
         client_builder = client_builder.use_rustls_tls().tls_info(true);
+
+        // Configure SSL/TLS if provided
+        if let Some(ssl_config) = &http_request.ssl_config {
+            if !ssl_config.verify_ssl {
+                client_builder = client_builder.danger_accept_invalid_certs(true);
+            }
+
+            if let Some(ca_cert_path) = &ssl_config.ca_cert_path {
+                let ca_cert = fs::read(ca_cert_path)?;
+                let ca_cert = reqwest::Certificate::from_pem(&ca_cert)?;
+                client_builder = client_builder.add_root_certificate(ca_cert);
+            }
+
+            if let (Some(cert_path), Some(key_path)) = (&ssl_config.client_cert_path, &ssl_config.client_key_path) {
+                let cert = fs::read(cert_path)?;
+                let key = fs::read(key_path)?;
+                let identity = reqwest::Identity::from_pem(&[&cert[..], &key[..]].concat())?;
+                client_builder = client_builder.identity(identity);
+            }
+        }
     }
+
+    // Add authentication if provided
+    if let Some(auth) = &http_request.auth {
+        match auth.auth_type.as_str() {
+            "basic" => {
+                if let (Some(username), Some(password)) = (&auth.username, &auth.password) {
+                    client_builder = client_builder.default_headers({
+                        let mut headers = HeaderMap::new();
+                        headers.insert(
+                            "Authorization",
+                            HeaderValue::from_str(&format!("Basic {}", base64::engine::general_purpose::STANDARD.encode(format!("{}:{}", username, password))))?,
+                        );
+                        headers
+                    });
+                }
+            }
+            "digest" => {
+                // Digest auth would require additional implementation
+                // For now, we'll skip as it's more complex
+            }
+            "ws-security" => {
+                // WS-Security would require additional SOAP envelope modifications
+                // This would be handled in the SOAP-specific request generation
+            }
+            _ => {}
+        }
+    }
+
     let client = client_builder.build().context("build client")?;
     // let mut req = Request::new(http_request.get_method(), http_request.uri.parse()?);
     let method = match http_request.method.to_uppercase().as_str() {
@@ -142,6 +239,13 @@ pub async fn request(
             HeaderValue::from_str(h.value.as_str())?,
         );
     }
+
+    // Add SOAP-specific headers if it's a SOAP request
+    if http_request.is_soap {
+        req_headers.insert("SOAPAction", HeaderValue::from_str("")?);
+        req_headers.insert("Content-Type", HeaderValue::from_str("text/xml; charset=utf-8")?);
+    }
+
     req_headers.insert("Accept-Encoding", HeaderValue::from_str("gzip, br")?);
 
     let mut request_builder = client
@@ -469,13 +573,124 @@ pub mod commands {
     use super::*;
     use crate::errors::ApiResult;
     use tauri::command;
+    use uuid::Uuid;
+    use crate::utils::wsdl;
+
+    static HISTORY: once_cell::sync::Lazy<Mutex<Vec<RequestHistory>>> = once_cell::sync::Lazy::new(|| Mutex::new(Vec::new()));
+    static ENVIRONMENTS: once_cell::sync::Lazy<Mutex<Vec<Environment>>> = once_cell::sync::Lazy::new(|| Mutex::new(Vec::new()));
 
     #[command(async)]
     pub async fn http_send_request(
         req: HTTPRequest,
         timeout: Option<RequestTimeout>,
     ) -> ApiResult<HTTPResponse> {
-        dbg!(req.clone());
-        Ok(request(req, timeout).await?)
+        let response = request(req.clone(), timeout).await?;
+        let history_entry = RequestHistory {
+            id: Uuid::new_v4().to_string(),
+            timestamp: Utc::now(),
+            request: req,
+            response: Some(response.clone()),
+            environment: "default".to_string(),
+        };
+        if let Ok(mut history) = HISTORY.lock() {
+            history.push(history_entry);
+        }
+        Ok(response)
+    }
+
+    #[command(async)]
+    pub async fn http_generate_soap_request(
+        wsdl_path: String,
+        service_name: String,
+        port_name: String,
+        operation_name: String,
+        values: HashMap<String, String>,
+        soap_version: Option<String>,
+    ) -> ApiResult<HTTPRequest> {
+        let wsdl = wsdl::Wsdl::load_async(&wsdl_path).await?;
+        let soap_ver = match soap_version.as_deref() {
+            Some("1.2") => wsdl::SoapVersion::Soap12,
+            _ => wsdl::SoapVersion::Soap11,
+        };
+
+        let service = wsdl.services.get(&service_name)
+            .and_then(|ports| ports.iter().find(|p| p.name == port_name))
+            .ok_or_else(|| crate::errors::APIError::General("Service or port not found".to_string()))?;
+
+        let operation = service.binding.operations.iter()
+            .find(|op| op.name == operation_name)
+            .ok_or_else(|| crate::errors::APIError::General("Operation not found".to_string()))?;
+
+        let soap_envelope = operation.generate_soap_envelope(
+            &values,
+            soap_ver,
+            &wsdl.target_ns,
+            &wsdl.ns.iter().map(|s| s.clone()).collect::<Vec<_>>(),
+            None,
+        )?;
+
+        Ok(HTTPRequest {
+            method: "POST".to_string(),
+            url: service.address.clone(),
+            body: soap_envelope,
+            content_type: "text/xml; charset=utf-8".to_string(),
+            headers: vec![
+                HTTPRequestKVParam {
+                    key: "SOAPAction".to_string(),
+                    value: "".to_string(),
+                    enabled: true,
+                }
+            ],
+            query: vec![],
+            auth: None,
+            ssl_config: None,
+            is_soap: true,
+        })
+    }
+
+    #[command]
+    pub fn http_get_history() -> ApiResult<Vec<RequestHistory>> {
+        if let Ok(history) = HISTORY.lock() {
+            Ok(history.clone())
+        } else {
+            Ok(Vec::new())
+        }
+    }
+
+    #[command]
+    pub fn http_clear_history() -> ApiResult<()> {
+        if let Ok(mut history) = HISTORY.lock() {
+            history.clear();
+        }
+        Ok(())
+    }
+
+    #[command]
+    pub fn http_get_environments() -> ApiResult<Vec<Environment>> {
+        if let Ok(environments) = ENVIRONMENTS.lock() {
+            Ok(environments.clone())
+        } else {
+            Ok(Vec::new())
+        }
+    }
+
+    #[command]
+    pub fn http_save_environment(env: Environment) -> ApiResult<()> {
+        if let Ok(mut environments) = ENVIRONMENTS.lock() {
+            if let Some(existing) = environments.iter_mut().find(|e| e.name == env.name) {
+                *existing = env;
+            } else {
+                environments.push(env);
+            }
+        }
+        Ok(())
+    }
+
+    #[command]
+    pub fn http_delete_environment(name: String) -> ApiResult<()> {
+        if let Ok(mut environments) = ENVIRONMENTS.lock() {
+            environments.retain(|e| e.name != name);
+        }
+        Ok(())
     }
 }

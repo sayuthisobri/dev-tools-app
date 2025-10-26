@@ -9,6 +9,7 @@ pub mod kube_config;
 pub mod kube_log;
 pub mod request;
 pub mod shell;
+pub mod wsdl;
 
 pub mod commands {
     use crate::errors::{APIError, ApiResult};
@@ -17,6 +18,7 @@ pub mod commands {
     pub use crate::services::dock_progress::commands::*;
     pub use crate::services::http::commands::*;
     pub use crate::services::kube_config::commands::*;
+    pub use crate::services::wsdl::commands::*;
     use std::env;
     use tauri::ipc::Invoke;
     use tauri::{command, generate_handler};
@@ -36,6 +38,12 @@ pub mod commands {
     pub fn setup_handler() -> fn(Invoke) -> bool {
         generate_handler![
             http_send_request,
+            http_generate_soap_request,
+            http_get_history,
+            http_clear_history,
+            http_get_environments,
+            http_save_environment,
+            http_delete_environment,
             load_kube_config,
             aws_profiles,
             aws_s3_buckets,
@@ -47,6 +55,12 @@ pub mod commands {
             simulate_panic,
             clear_dock_badge,
             env,
+            load_wsdl,
+            list_services,
+            list_operations,
+            generate_soap_request,
+            clear_wsdl_cache,
+            invalidate_wsdl_cache,
         ]
     }
 }

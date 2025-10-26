@@ -9,10 +9,11 @@ pub mod crash_reporter;
 mod core;
 mod nodes;
 pub(crate) mod progress_helper;
-mod wsdl;
+pub mod wsdl;
 mod xml;
 
 pub use core::*;
+pub use core::read_file_async;
 use std::path::{Path, PathBuf};
 use tauri::{Monitor, Window};
 
