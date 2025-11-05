@@ -34,7 +34,7 @@ export async function run<T, REQ = any>(cmd: string, args?: InvokeArgs & REQ): P
   }
   try {
     const result = await invoke<T>(cmd, args);
-    debug('invoke, result:%o', result);
+    debug('invoke %s, args:%o, result:%o', cmd, args, result);
     return result;
   } catch (err) {
     debug('invoke, err:%o', err, typeof err);

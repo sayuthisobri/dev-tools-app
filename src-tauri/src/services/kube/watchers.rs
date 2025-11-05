@@ -66,7 +66,7 @@ impl WatchCircuitBreaker {
     {
         let breaker = self.breaker.read().await;
         if breaker.state() == circuit_breaker::CircuitState::Open {
-            return Err(KubeError::Generic(KubeErrorWrapper(Box::new(std::io::Error::new(std::io::ErrorKind::Other, "Circuit breaker is open")))));
+            return Err(KubeError::Connection(KubeErrorWrapper(Box::new(std::io::Error::new(std::io::ErrorKind::Other, "Circuit breaker is open")))));
         }
         drop(breaker);
 

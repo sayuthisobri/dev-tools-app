@@ -1,5 +1,5 @@
 use crate::errors::kube_error::KubeResult;
-use crate::services::kube::{KubeOperations, ConnectionConfig, WatchManager, WatchConfig, MetricsRecorder, ObservabilityConfig, TracingUtils, PerformanceProfiler, HealthChecker, AlertManager};
+use crate::services::kube::{KubeOperations, ConnectionConfig, WatchManager, WatchConfig, MetricsRecorder, ObservabilityConfig, TracingUtils, PerformanceProfiler, HealthChecker, AlertManager, SessionManager, RecoveryStrategy, FileSessionStorage, WatcherSnapshot};
 use crate::services::kube::observability::HealthStatus;
 use k8s_openapi::api::apps::v1::Deployment;
 use k8s_openapi::api::core::v1::Pod;
@@ -19,6 +19,10 @@ pub struct KubeClient {
 
 impl KubeClient {
     pub async fn new(context: Option<String>) -> KubeResult<KubeClient> {
+        Self::new_with_session(context, None).await
+    }
+
+    pub async fn new_with_session(context: Option<String>, _session_manager: Option<Arc<SessionManager>>) -> KubeResult<KubeClient> {
         let client = get_client(context).await?;
 
         // Initialize observability components
@@ -37,6 +41,42 @@ impl KubeClient {
         // Initialize watch manager
         let watch_config = WatchConfig::default();
         let watch_manager = WatchManager::new(client.clone(), watch_config);
+
+        // Update health status
+        health_checker.update_health("kube_client", HealthStatus::Healthy, None, std::collections::HashMap::new());
+
+        Ok(KubeClient {
+            client,
+            operations,
+            watch_manager,
+            metrics_recorder,
+            performance_profiler,
+            health_checker,
+            alert_manager,
+        })
+    }
+
+    /// Create a client with session support
+    pub async fn with_session(session_id: &str, session_manager: Arc<SessionManager>) -> KubeResult<Self> {
+        let session = session_manager.get_session(session_id).await?
+            .ok_or_else(|| crate::errors::kube_error::KubeError::SessionNotFound { session_id: session_id.to_string() })?;
+
+        let client = get_client(Some(session.context_name.clone())).await?;
+
+        // Initialize observability components
+        let observability_config = ObservabilityConfig::default();
+        TracingUtils::init_tracing(&observability_config)?;
+
+        let metrics_recorder = Arc::new(MetricsRecorder::new(observability_config.clone()));
+        let performance_profiler = PerformanceProfiler::new(observability_config.clone());
+        let health_checker = HealthChecker::new();
+        let alert_manager = AlertManager::new(observability_config.clone());
+
+        // Initialize operations with session config
+        let operations = KubeOperations::new(client.clone(), session.connection_config);
+
+        // Initialize watch manager with session config
+        let watch_manager = WatchManager::new(client.clone(), session.watch_config);
 
         // Update health status
         health_checker.update_health("kube_client", HealthStatus::Healthy, None, std::collections::HashMap::new());

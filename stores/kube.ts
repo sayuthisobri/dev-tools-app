@@ -7,6 +7,14 @@ export interface KubeState {
   setCurrentContext?: (context: string) => void;
   kube?: KubeConfig;
   setKube: (kube?: KubeConfig) => void;
+  selectedResourceType?: string;
+  setSelectedResourceType?: (type: string) => void;
+  resources?: any[];
+  setResources: (resources?: any[]) => void;
+  loading: boolean;
+  setLoading: (loading: boolean) => void;
+  error?: string;
+  setError: (error?: string) => void;
 }
 
 const initializer: StateCreator<KubeState> = (set) => ({
@@ -14,6 +22,14 @@ const initializer: StateCreator<KubeState> = (set) => ({
   setCurrentContext: (context: string) => set({ currentContext: context }),
   kube: undefined,
   setKube: (kube?: KubeConfig) => set({ kube }),
+  selectedResourceType: undefined,
+  setSelectedResourceType: (type: string) => set({ selectedResourceType: type }),
+  resources: undefined,
+  setResources: (resources?: any[]) => set({ resources }),
+  loading: false,
+  setLoading: (loading: boolean) => set({ loading }),
+  error: undefined,
+  setError: (error?: string) => set({ error }),
 });
 
 function middleware(initializer: StateCreator<KubeState>) {

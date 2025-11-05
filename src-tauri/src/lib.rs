@@ -4,6 +4,8 @@ mod states;
 mod store;
 mod utils;
 
+use rustls::crypto::ring::default_provider;
+
 use services::commands;
 use services::http;
 use std::env;
@@ -77,6 +79,12 @@ pub fn run() {
         .map(|path| utils::expand_tilde(path))
         .collect();
     append_env_path(expanded_paths);
+
+    // Install the default crypto provider for rustls
+    default_provider()
+        .install_default()
+        .expect("Failed to install rustls crypto provider");
+
     init_logging();
 
     // Setup signal handlers for unsafe crashes
@@ -120,6 +128,12 @@ pub fn run() {
                 if let Err(e) = apply_vibrancy(&window, NSVisualEffectMaterial::HudWindow, None, None) {
                     log::error!("Failed to apply vibrancy: {}", e);
                 }
+
+            }
+
+             #[cfg(debug_assertions)]
+            {
+                window.open_devtools();
             }
 
             #[cfg(target_os = "windows")]

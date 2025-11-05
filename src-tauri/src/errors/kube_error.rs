@@ -48,6 +48,22 @@ pub enum KubeError {
     Timeout { duration: u64, operation: String },
     #[error("[Connection] Connection error: {0}")]
     Connection(KubeErrorWrapper),
+    #[error("[Session] Session not found: {session_id}")]
+    SessionNotFound { session_id: String },
+    #[error("[Session] Session corrupted: {session_id}, reason: {reason}")]
+    SessionCorrupted { session_id: String, reason: String },
+    #[error("[Session] Session recovery failed: {session_id}, reason: {reason}")]
+    SessionRecoveryFailed { session_id: String, reason: String },
+    #[error("[Session] Session encryption failed: {session_id}, reason: {reason}")]
+    SessionEncryptionFailed { session_id: String, reason: String },
+    #[error("[Session] Session decryption failed: {session_id}, reason: {reason}")]
+    SessionDecryptionFailed { session_id: String, reason: String },
+    #[error("[Session] Session validation failed: {session_id}, reason: {reason}")]
+    SessionValidationFailed { session_id: String, reason: String },
+    #[error("[Session] Session version incompatible: {session_id}, version: {version}")]
+    SessionVersionIncompatible { session_id: String, version: String },
+    #[error("[Session] Partial session recovery: {session_id}, recovered: {recovered:?}, failed: {failed:?}")]
+    SessionPartialRecovery { session_id: String, recovered: Vec<String>, failed: Vec<String> },
 }
 
 impl From<Error> for KubeError {

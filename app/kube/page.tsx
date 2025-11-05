@@ -1,7 +1,7 @@
 "use client";
 
-import Button from '@/components/ui/button';
-import {Combobox, ValueData} from '@/components/ui/combobox';
+import Button from "@/components/ui/button";
+import { Combobox, ValueData } from "@/components/ui/combobox";
 import {
   Drawer,
   DrawerClose,
@@ -11,17 +11,20 @@ import {
   DrawerHeader,
   DrawerTitle,
   DrawerTrigger,
-} from '@/components/ui/drawer';
-import {PageTitle} from '@/components/ui/typography';
-import {RefreshCwIcon} from 'lucide-react';
-import {useEffect, useMemo} from 'react';
-import {toast} from 'sonner';
-import {Command} from 'tauri-plugin-shellx-api';
-import {loadKubeConfig, NamedContext} from './api';
-import {debounce} from 'lodash';
-import {useKubeStore} from '@/stores/kube';
-import {HoverCard, HoverCardContent} from '@/components/ui/hover-card';
-import {HoverCardTrigger} from '@radix-ui/react-hover-card';
+} from "@/components/ui/drawer";
+import { PageTitle } from "@/components/ui/typography";
+import { RefreshCwIcon } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { Command } from "tauri-plugin-shellx-api";
+import { loadKubeConfig, NamedContext } from "./api";
+import { debounce } from "lodash";
+import { useKubeStore } from "@/stores/kube";
+import { HoverCard, HoverCardContent } from "@/components/ui/hover-card";
+import { HoverCardTrigger } from "@radix-ui/react-hover-card";
+import { ResourceTable } from "./resource-table";
+import { ResourceTypeDropdown } from "./resource-type-dropdown";
+import { run } from "@/lib/utils";
 
 function DrawerDemo() {
   return (
@@ -160,7 +163,44 @@ function HoverInfo({
 }
 
 export default function KubePage() {
-  const { kube, setKube } = useKubeStore();
+  const {
+    kube,
+    setKube,
+    selectedResourceType,
+    resources,
+    setResources,
+    loading,
+    setLoading,
+    error,
+    setError,
+    currentContext,
+  } = useKubeStore();
+
+  const fetchResources = async () => {
+    if (!selectedResourceType || !currentContext) return;
+
+    setLoading(true);
+    setError(undefined);
+
+    try {
+      const ctx = kube?.contexts.find((c) => c.name === currentContext);
+      const namespace = ctx?.context.namespace || "default";
+
+      const result = await run(selectedResourceType, { namespace });
+      setResources(result as any[]);
+      toast.success(
+        `Fetched ${Array.isArray(result) ? result.length : 0} resources`
+      );
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to fetch resources";
+      setError(errorMessage);
+      toast.error(errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const debouncedRefresh = debounce(() => {
     loadKubeConfig().then((k) => {
       // console.info("KubeConfig:", x);
@@ -175,6 +215,12 @@ export default function KubePage() {
   useEffect(() => {
     debouncedRefresh();
   }, []);
+
+  useEffect(() => {
+    if (selectedResourceType) {
+      fetchResources();
+    }
+  }, [selectedResourceType, currentContext]);
 
   return (
     <div className="flex gap-2 flex-col p-2">
@@ -200,6 +246,8 @@ export default function KubePage() {
       </PageTitle>
       <div className="flex flex-col gap-2">
         <ContextInfo />
+        <ResourceTypeDropdown />
+        <ResourceTable />
         {/* <DrawerDemo /> */}
         <Button
           onClick={() => {
