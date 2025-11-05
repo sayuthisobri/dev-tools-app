@@ -21,7 +21,7 @@ use tracing_subscriber::{EnvFilter, Registry};
 use window_vibrancy::{apply_vibrancy, NSVisualEffectMaterial};
 
 type SharedAppState = Arc<Mutex<states::AppState>>;
-type SharedKubeClient = Arc<Mutex<Option<crate::services::kube::KubeClient>>>;
+type SharedKubeClient = Arc<Mutex<Option<kube::Client>>>;
 
 fn append_env_path(new_paths: Vec<PathBuf>) {
     // Get the current PATH variable

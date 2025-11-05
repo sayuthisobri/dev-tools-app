@@ -140,7 +140,7 @@ export default function RootLayout({
         </div>
       </TooltipProvider>
       <Toaster toastOptions={{
-        duration: 1000 * 60 * 3,
+        duration: 1000 * 5,
         closeButton: true,
       }}/>
       <CommandMenu/>

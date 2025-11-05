@@ -19,7 +19,7 @@ pub mod commands {
     }
 
     #[command]
-    pub fn list_services(wsdl: Wsdl) -> ApiResult<HashMap<String, Vec<String>>> {
+    pub fn wsdl_list_services(wsdl: Wsdl) -> ApiResult<HashMap<String, Vec<String>>> {
         log::info!("Listing services for WSDL: {}", wsdl.name);
         let mut services = HashMap::new();
         for (service_name, ports) in &wsdl.services {
@@ -33,7 +33,7 @@ pub mod commands {
     }
 
     #[command]
-    pub fn list_operations(wsdl: Wsdl, service_name: String) -> ApiResult<Vec<String>> {
+    pub fn wsdl_list_operations(wsdl: Wsdl, service_name: String) -> ApiResult<Vec<String>> {
         log::info!("Listing operations for service: {} in WSDL: {}", service_name, wsdl.name);
         if let Some(ports) = wsdl.services.get(&service_name) {
             let operations: Vec<String> = ports
@@ -47,7 +47,7 @@ pub mod commands {
     }
 
     #[command]
-    pub fn generate_soap_request(
+    pub fn wsdl_generate_soap_request(
         wsdl: Wsdl,
         service_name: String,
         operation_name: String,

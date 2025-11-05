@@ -37,7 +37,7 @@ export async function run<T, REQ = any>(cmd: string, args?: InvokeArgs & REQ): P
     debug('invoke %s, args:%o, result:%o', cmd, args, result);
     return result;
   } catch (err) {
-    debug('invoke, err:%o', err, typeof err);
+    debug('invoke %s, args:%o, err:%o', cmd, args, err);
     if (typeof err === 'string') {
       let match = err.match(/^invalid args `(.+)` for command `(.+)`: command \S+ .+/i);
       debug('match:%o', match);

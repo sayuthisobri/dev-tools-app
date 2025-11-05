@@ -16,9 +16,8 @@ import { PageTitle } from "@/components/ui/typography";
 import { RefreshCwIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Command } from "tauri-plugin-shellx-api";
-import { loadKubeConfig, NamedContext } from "./api";
-import { debounce } from "lodash";
+import { NamedContext } from "./api";
+import { debounce, has, isObject, isObjectLike } from "lodash";
 import { useKubeStore } from "@/stores/kube";
 import { HoverCard, HoverCardContent } from "@/components/ui/hover-card";
 import { HoverCardTrigger } from "@radix-ui/react-hover-card";
@@ -165,9 +164,11 @@ function HoverInfo({
 export default function KubePage() {
   const {
     kube,
-    setKube,
     selectedResourceType,
+    loadKubeConfig,
+    configPath,
     resources,
+    namespace,
     setResources,
     loading,
     setLoading,
@@ -183,19 +184,24 @@ export default function KubePage() {
     setError(undefined);
 
     try {
-      const ctx = kube?.contexts.find((c) => c.name === currentContext);
-      const namespace = ctx?.context.namespace || "default";
-
-      const result = await run(selectedResourceType, { namespace });
+      const result = await run(selectedResourceType, {
+        context: currentContext,
+        namespace: namespace || "",
+        kubeConfig: configPath || "~/.kube/config",
+        labelSelector: "",
+        fieldSelector: "",
+      });
       setResources(result as any[]);
       toast.success(
         `Fetched ${Array.isArray(result) ? result.length : 0} resources`
       );
-    } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Failed to fetch resources";
+    } catch (err: any) {
+      console.log("err:", err);
+      const errorMessage = has(err, "message")
+        ? err?.message
+        : "Failed to fetch resources";
       setError(errorMessage);
-      toast.error(errorMessage);
+      toast.error(errorMessage, {});
     } finally {
       setLoading(false);
     }
@@ -203,11 +209,12 @@ export default function KubePage() {
 
   const debouncedRefresh = debounce(() => {
     loadKubeConfig().then((k) => {
-      // console.info("KubeConfig:", x);
-      setKube(k);
       console.debug(
         `Loaded ${k?.clusters.length} clusters, current context: ${k?.currentContext}`
       );
+      if (selectedResourceType) {
+        fetchResources();
+      }
       return k;
     });
   }, 500);
@@ -249,36 +256,6 @@ export default function KubePage() {
         <ResourceTypeDropdown />
         <ResourceTable />
         {/* <DrawerDemo /> */}
-        <Button
-          onClick={() => {
-            const cmd = Command.create("aws", [
-              "sts",
-              "get-caller-identity",
-              "--profile",
-              "CloudEngineer-411632713503",
-            ]);
-            const res = cmd
-              .execute()
-              .then((x) => {
-                if (x.code !== 0) {
-                  throw x;
-                }
-                console.info("Response:", x.stdout || x.stderr);
-                return `${x.code}: ${x.stdout || x.stderr}`;
-              })
-              .catch((x) => {
-                console.error("Error:", x.stderr);
-                throw x.stderr || x?.toString();
-              });
-            toast.promise(res, {
-              loading: "Checking AWS",
-              success: (d) => d || "OK",
-              error: (e) => e || "Failed!",
-            });
-          }}
-        >
-          Check AWS
-        </Button>
       </div>
     </div>
   );

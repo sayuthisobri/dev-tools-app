@@ -48,7 +48,7 @@ function Table<T>({
               <th
                 key={column.key}
                 className={cn(
-                  "text-left p-3 font-medium text-gray-700 bg-gray-50",
+                  "text-left p-3 text-xs text-gray-700 bg-gray-50",
                   column.className
                 )}
               >
@@ -63,7 +63,7 @@ function Table<T>({
               {columns.map((column) => (
                 <td
                   key={column.key}
-                  className={cn("p-3 text-gray-900", column.className)}
+                  className={cn("p-3 text-gray-900 text-xs", column.className)}
                 >
                   {column.render
                     ? column.render(item, index)
