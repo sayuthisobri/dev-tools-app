@@ -273,7 +273,7 @@ use tempfile::TempDir;
     async fn test_list_services() {
         let (wsdl_path, _temp_dir) = create_temp_wsdl(MOCK_WSDL_BASIC, "test.wsdl");
         let wsdl = commands::load_wsdl(wsdl_path).await.unwrap();
-        let result = commands::list_services(wsdl);
+        let result = commands::wsdl_list_services(wsdl);
 
         assert!(result.is_ok());
         let services = result.unwrap();
@@ -285,7 +285,7 @@ use tempfile::TempDir;
     async fn test_list_operations() {
         let (wsdl_path, _temp_dir) = create_temp_wsdl(MOCK_WSDL_BASIC, "test.wsdl");
         let wsdl = commands::load_wsdl(wsdl_path).await.unwrap();
-        let result = commands::list_operations(wsdl, "TestService".to_string());
+        let result = commands::wsdl_list_operations(wsdl, "TestService".to_string());
 
         assert!(result.is_ok());
         let operations = result.unwrap();
@@ -296,7 +296,7 @@ use tempfile::TempDir;
     async fn test_list_operations_nonexistent_service() {
         let (wsdl_path, _temp_dir) = create_temp_wsdl(MOCK_WSDL_BASIC, "test.wsdl");
         let wsdl = commands::load_wsdl(wsdl_path).await.unwrap();
-        let result = commands::list_operations(wsdl, "NonExistentService".to_string());
+        let result = commands::wsdl_list_operations(wsdl, "NonExistentService".to_string());
 
         assert!(result.is_err());
         assert!(matches!(result.unwrap_err(), APIError::General(_)));
@@ -308,7 +308,7 @@ use tempfile::TempDir;
         let wsdl = commands::load_wsdl(wsdl_path).await.unwrap();
 
         let values = [("param1".to_string(), "test_value".to_string())].into_iter().collect();
-        let result = commands::generate_soap_request(
+        let result = commands::wsdl_generate_soap_request(
             wsdl,
             "TestService".to_string(),
             "TestOperation".to_string(),
@@ -332,7 +332,7 @@ use tempfile::TempDir;
         let wsdl = commands::load_wsdl(wsdl_path).await.unwrap();
 
         let values = [("param1".to_string(), "test_value".to_string())].into_iter().collect();
-        let result = commands::generate_soap_request(
+        let result = commands::wsdl_generate_soap_request(
             wsdl,
             "TestService".to_string(),
             "TestOperation".to_string(),
@@ -351,7 +351,7 @@ use tempfile::TempDir;
         let wsdl = commands::load_wsdl(wsdl_path).await.unwrap();
 
         let values = HashMap::new();
-        let result = commands::generate_soap_request(
+        let result = commands::wsdl_generate_soap_request(
             wsdl,
             "TestService".to_string(),
             "TestOperation".to_string(),
@@ -369,7 +369,7 @@ use tempfile::TempDir;
         let wsdl = commands::load_wsdl(wsdl_path).await.unwrap();
 
         let values = HashMap::new();
-        let result = commands::generate_soap_request(
+        let result = commands::wsdl_generate_soap_request(
             wsdl,
             "NonExistentService".to_string(),
             "TestOperation".to_string(),
@@ -387,7 +387,7 @@ use tempfile::TempDir;
         let wsdl = commands::load_wsdl(wsdl_path).await.unwrap();
 
         let values = HashMap::new();
-        let result = commands::generate_soap_request(
+        let result = commands::wsdl_generate_soap_request(
             wsdl,
             "TestService".to_string(),
             "NonExistentOperation".to_string(),
@@ -403,7 +403,7 @@ use tempfile::TempDir;
     async fn test_list_services_multiple_operations() {
         let (wsdl_path, _temp_dir) = create_temp_wsdl(MOCK_WSDL_MULTIPLE_OPERATIONS, "multi.wsdl");
         let wsdl = commands::load_wsdl(wsdl_path).await.unwrap();
-        let result = commands::list_services(wsdl);
+        let result = commands::wsdl_list_services(wsdl);
 
         assert!(result.is_ok());
         let services = result.unwrap();
@@ -434,16 +434,16 @@ use tempfile::TempDir;
         let wsdl = commands::load_wsdl(wsdl_path).await.unwrap();
 
         // List services
-        let services = commands::list_services(wsdl.clone()).unwrap();
+        let services = commands::wsdl_list_services(wsdl.clone()).unwrap();
         assert!(services.contains_key("TestService"));
 
         // List operations
-        let operations = commands::list_operations(wsdl.clone(), "TestService".to_string()).unwrap();
+        let operations = commands::wsdl_list_operations(wsdl.clone(), "TestService".to_string()).unwrap();
         assert_eq!(operations, vec!["TestOperation"]);
 
         // Generate SOAP request
         let values = [("param1".to_string(), "integration_test_value".to_string())].into_iter().collect();
-        let envelope = commands::generate_soap_request(
+        let envelope = commands::wsdl_generate_soap_request(
             wsdl,
             "TestService".to_string(),
             "TestOperation".to_string(),

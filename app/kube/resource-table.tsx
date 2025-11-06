@@ -1,168 +1,278 @@
-import React from 'react';
-import { Table, Column } from '@/components/ui/table';
-import { useKubeStore } from '@/stores/kube';
+'use client';
+
+import React, { useRef } from "react";
+import { DataTable, DataTableColumn, DataTableRef } from "@/components/ui/data-table";
+import { useKubeStore } from "@/stores/kube";
 
 // Define column configurations for different resource types
-const getColumnsForResourceType = (resourceType: string): Column<any>[] => {
+const getColumnsForResourceType = (
+  resourceType: string
+): DataTableColumn<any>[] => {
   switch (resourceType) {
-    case 'kube_list_pods':
+    case "kube_list_pods":
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-', sortable: true },
-        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-', sortable: true },
-        { key: 'status.phase', header: 'Status', render: (item) => item.status?.phase || '-', sortable: true },
-        { key: 'spec.nodeName', header: 'Node', render: (item) => item.spec?.nodeName || '-', sortable: true },
-        { key: 'status.podIP', header: 'Pod IP', render: (item) => item.status?.podIP || '-' },
+        { accessorKey: "metadata.name", header: "Name", enableSorting: true },
+        {
+          accessorKey: "metadata.namespace",
+          header: "Namespace",
+          enableSorting: true,
+        },
+        { accessorKey: "status.phase", header: "Status", enableSorting: true },
+        { accessorKey: "spec.nodeName", header: "Node", enableSorting: true },
+        { accessorKey: "status.podIP", header: "Pod IP" },
       ];
 
-    case 'kube_list_deployments':
+    case "kube_list_deployments":
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-', sortable: true },
-        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-', sortable: true },
-        { key: 'spec.replicas', header: 'Replicas', render: (item) => item.spec?.replicas || '-', sortable: true },
-        { key: 'status.readyReplicas', header: 'Ready', render: (item) => item.status?.readyReplicas || '0' },
-        { key: 'status.availableReplicas', header: 'Available', render: (item) => item.status?.availableReplicas || '0' },
+        { accessorKey: "metadata.name", header: "Name", enableSorting: true },
+        {
+          accessorKey: "metadata.namespace",
+          header: "Namespace",
+          enableSorting: true,
+        },
+        {
+          accessorKey: "spec.replicas",
+          header: "Replicas",
+          enableSorting: true,
+        },
+        { accessorKey: "status.readyReplicas", header: "Ready" },
+        { accessorKey: "status.availableReplicas", header: "Available" },
       ];
 
-    case 'kube_list_jobs':
+    case "kube_list_jobs":
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-', sortable: true },
-        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-', sortable: true },
-        { key: 'status.active', header: 'Active', render: (item) => item.status?.active || '0' },
-        { key: 'status.succeeded', header: 'Succeeded', render: (item) => item.status?.succeeded || '0' },
-        { key: 'status.failed', header: 'Failed', render: (item) => item.status?.failed || '0' },
+        { accessorKey: "metadata.name", header: "Name", enableSorting: true },
+        {
+          accessorKey: "metadata.namespace",
+          header: "Namespace",
+          enableSorting: true,
+        },
+        { accessorKey: "status.active", header: "Active" },
+        { accessorKey: "status.succeeded", header: "Succeeded" },
+        { accessorKey: "status.failed", header: "Failed" },
       ];
 
-    case 'kube_list_cronjobs':
+    case "kube_list_cronjobs":
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-', sortable: true },
-        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-', sortable: true },
-        { key: 'spec.schedule', header: 'Schedule', render: (item) => item.spec?.schedule || '-' },
-        { key: 'status.lastScheduleTime', header: 'Last Schedule', render: (item) => item.status?.lastScheduleTime || '-' },
-        { key: 'status.active', header: 'Active Jobs', render: (item) => item.status?.active?.length || '0' },
+        { accessorKey: "metadata.name", header: "Name", enableSorting: true },
+        {
+          accessorKey: "metadata.namespace",
+          header: "Namespace",
+          enableSorting: true,
+        },
+        { accessorKey: "spec.schedule", header: "Schedule" },
+        { accessorKey: "status.lastScheduleTime", header: "Last Schedule" },
+        { accessorKey: "status.active", header: "Active Jobs" },
       ];
 
-    case 'kube_list_daemonsets':
+    case "kube_list_daemonsets":
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-' },
-        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-' },
-        { key: 'status.desiredNumberScheduled', header: 'Desired', render: (item) => item.status?.desiredNumberScheduled || '-' },
-        { key: 'status.currentNumberScheduled', header: 'Current', render: (item) => item.status?.currentNumberScheduled || '-' },
-        { key: 'status.numberReady', header: 'Ready', render: (item) => item.status?.numberReady || '-' },
+        { accessorKey: "metadata.name", header: "Name" },
+        { accessorKey: "metadata.namespace", header: "Namespace" },
+        { accessorKey: "status.desiredNumberScheduled", header: "Desired" },
+        { accessorKey: "status.currentNumberScheduled", header: "Current" },
+        { accessorKey: "status.numberReady", header: "Ready" },
       ];
 
-    case 'kube_list_statefulsets':
+    case "kube_list_statefulsets":
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-' },
-        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-' },
-        { key: 'spec.replicas', header: 'Replicas', render: (item) => item.spec?.replicas || '-' },
-        { key: 'status.readyReplicas', header: 'Ready', render: (item) => item.status?.readyReplicas || '0' },
-        { key: 'status.currentReplicas', header: 'Current', render: (item) => item.status?.currentReplicas || '0' },
+        { accessorKey: "metadata.name", header: "Name" },
+        { accessorKey: "metadata.namespace", header: "Namespace" },
+        { accessorKey: "spec.replicas", header: "Replicas" },
+        { accessorKey: "status.readyReplicas", header: "Ready" },
+        { accessorKey: "status.currentReplicas", header: "Current" },
       ];
 
-    case 'kube_list_replicasets':
+    case "kube_list_replicasets":
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-' },
-        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-' },
-        { key: 'spec.replicas', header: 'Replicas', render: (item) => item.spec?.replicas || '-' },
-        { key: 'status.readyReplicas', header: 'Ready', render: (item) => item.status?.readyReplicas || '0' },
-        { key: 'status.availableReplicas', header: 'Available', render: (item) => item.status?.availableReplicas || '0' },
+        { accessorKey: "metadata.name", header: "Name" },
+        { accessorKey: "metadata.namespace", header: "Namespace" },
+        { accessorKey: "spec.replicas", header: "Replicas" },
+        { accessorKey: "status.readyReplicas", header: "Ready" },
+        { accessorKey: "status.availableReplicas", header: "Available" },
       ];
 
-    case 'kube_list_services':
+    case "kube_list_services":
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-', sortable: true },
-        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-', sortable: true },
-        { key: 'spec.type', header: 'Type', render: (item) => item.spec?.type || '-' },
-        { key: 'spec.clusterIP', header: 'Cluster IP', render: (item) => item.spec?.clusterIP || '-' },
-        { key: 'spec.ports', header: 'Ports', render: (item) => {
-          const ports = item.spec?.ports;
-          if (!ports || !Array.isArray(ports)) return '-';
-          return ports.map((port: any) => `${port.port}/${port.protocol || 'TCP'}`).join(', ');
-        }},
+        { accessorKey: "metadata.name", header: "Name", enableSorting: true },
+        {
+          accessorKey: "metadata.namespace",
+          header: "Namespace",
+          enableSorting: true,
+        },
+        { accessorKey: "spec.type", header: "Type" },
+        { accessorKey: "spec.clusterIP", header: "Cluster IP" },
+        {
+          accessorKey: "spec.ports",
+          header: "Ports",
+          cell: ({ row }) => {
+            const ports = row.spec?.ports;
+            if (!ports || !Array.isArray(ports)) return "-";
+            return ports
+              .map((port: any) => `${port.port}/${port.protocol || "TCP"}`)
+              .join(", ");
+          },
+        },
       ];
 
-    case 'kube_list_ingresses':
+    case "kube_list_ingresses":
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-', sortable: true },
-        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-', sortable: true },
-        { key: 'spec.rules', header: 'Hosts', render: (item) => {
-          const rules = item.spec?.rules;
-          if (!rules || !Array.isArray(rules)) return '-';
-          return rules.map((rule: any) => rule.host).filter(Boolean).join(', ');
-        }},
-        { key: 'status.loadBalancer', header: 'Load Balancer', render: (item) => {
-          const lb = item.status?.loadBalancer?.ingress;
-          if (!lb || !Array.isArray(lb)) return '-';
-          return lb.map((ingress: any) => ingress.ip || ingress.hostname).filter(Boolean).join(', ');
-        }},
+        { accessorKey: "metadata.name", header: "Name", enableSorting: true },
+        {
+          accessorKey: "metadata.namespace",
+          header: "Namespace",
+          enableSorting: true,
+        },
+        {
+          accessorKey: "spec.rules",
+          header: "Hosts",
+          cell: ({ row }) => {
+            const rules = row.spec?.rules;
+            if (!rules || !Array.isArray(rules)) return "-";
+            return rules
+              .map((rule: any) => rule.host)
+              .filter(Boolean)
+              .join(", ");
+          },
+        },
+        {
+          accessorKey: "status.loadBalancer",
+          header: "Load Balancer",
+          cell: ({ row }) => {
+            const lb = row.status?.loadBalancer?.ingress;
+            if (!lb || !Array.isArray(lb)) return "-";
+            return lb
+              .map((ingress: any) => ingress.ip || ingress.hostname)
+              .filter(Boolean)
+              .join(", ");
+          },
+        },
       ];
 
-    case 'kube_list_configmaps':
-    case 'kube_list_secrets':
+    case "kube_list_configmaps":
+    case "kube_list_secrets":
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-', sortable: true },
-        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-', sortable: true },
-        { key: 'data', header: 'Keys', render: (item) => {
-          const data = item.data || item.stringData;
-          if (!data) return '-';
-          return Object.keys(data).length;
-        }},
+        { accessorKey: "metadata.name", header: "Name", enableSorting: true },
+        {
+          accessorKey: "metadata.namespace",
+          header: "Namespace",
+          enableSorting: true,
+        },
+        {
+          accessorKey: "data",
+          header: "Keys",
+          cell: ({ row }) => {
+            const data = row.data || row.stringData;
+            if (!data) return "-";
+            return Object.keys(data).length;
+          },
+        },
       ];
 
-    case 'kube_list_namespaces':
+    case "kube_list_namespaces":
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-', sortable: true },
-        { key: 'status.phase', header: 'Status', render: (item) => item.status?.phase || '-' },
+        { accessorKey: "metadata.name", header: "Name", enableSorting: true },
+        { accessorKey: "status.phase", header: "Status" },
       ];
 
-    case 'kube_list_nodes':
+    case "kube_list_nodes":
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-' },
-        { key: 'status.conditions', header: 'Status', render: (item) => {
-          const conditions = item.status?.conditions;
-          if (!conditions || !Array.isArray(conditions)) return '-';
-          const readyCondition = conditions.find((c: any) => c.type === 'Ready');
-          return readyCondition?.status === 'True' ? 'Ready' : 'Not Ready';
-        }},
-        { key: 'status.nodeInfo.kubeletVersion', header: 'Version', render: (item) => item.status?.nodeInfo?.kubeletVersion || '-' },
-        { key: 'status.capacity.cpu', header: 'CPU', render: (item) => item.status?.capacity?.cpu || '-' },
-        { key: 'status.capacity.memory', header: 'Memory', render: (item) => item.status?.capacity?.memory || '-' },
+        { accessorKey: "metadata.name", header: "Name" },
+        {
+          accessorKey: "status.conditions",
+          header: "Status",
+          cell: ({ row }) => {
+            const conditions = row.status?.conditions;
+            if (!conditions || !Array.isArray(conditions)) return "-";
+            const readyCondition = conditions.find(
+              (c: any) => c.type === "Ready"
+            );
+            return readyCondition?.status === "True" ? "Ready" : "Not Ready";
+          },
+        },
+        { accessorKey: "status.nodeInfo.kubeletVersion", header: "Version" },
+        { accessorKey: "status.capacity.cpu", header: "CPU" },
+        { accessorKey: "status.capacity.memory", header: "Memory" },
       ];
 
     default:
       // Generic columns for unknown resource types
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-' },
-        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-' },
-        { key: 'kind', header: 'Kind', render: (item) => item.kind || '-' },
-        { key: 'apiVersion', header: 'API Version', render: (item) => item.apiVersion || '-' },
+        { accessorKey: "metadata.name", header: "Name" },
+        { accessorKey: "metadata.namespace", header: "Namespace" },
+        { accessorKey: "kind", header: "Kind" },
+        { accessorKey: "apiVersion", header: "API Version" },
       ];
   }
 };
 
 export function ResourceTable() {
   const { resources, loading, error, selectedResourceType } = useKubeStore();
+  const dataTableRef = useRef<DataTableRef>(null);
 
   const columns = React.useMemo(() => {
-    return getColumnsForResourceType(selectedResourceType || '');
+    return getColumnsForResourceType(selectedResourceType || "");
   }, [selectedResourceType]);
 
   const emptyMessage = error ? `Error: ${error}` : "No resources found";
 
-  // Enable virtualization for large datasets (>100 rows)
   const shouldVirtualize = (resources?.length || 0) > 50;
+
+  // Handle '/' key to focus search
+  React.useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        dataTableRef.current?.focusSearch();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   return (
     <div className="mt-4">
-      {/* <Table
+      <DataTable
+        ref={dataTableRef}
         data={resources || []}
         columns={columns}
         loading={loading}
         emptyMessage={emptyMessage}
-        virtualized={shouldVirtualize}
-        height={shouldVirtualize ? 600 : undefined}
-        className="border rounded-lg"
-      /> */}
+        enableVirtualization={shouldVirtualize}
+        virtualRowHeight={40}
+        enableRowSelection={true}
+        enableColumnVisibility={true}
+        enableGlobalSearch={true}
+        // enableColumnFilters={true}
+        enableSorting={true}
+        enablePagination={true}
+        pageSizeOptions={[50, 100, 500, 1000]}
+        defaultPageSize={100}
+        stickyHeader={true}
+        title={
+          selectedResourceType
+            ? `Kubernetes ${selectedResourceType
+                .replace("kube_list_", "")
+                .replace("_", " ")}`
+            : "Resources"
+        }
+        maxHeight={600}
+        onRowClick={(row) => {
+          console.log("Row clicked:", row);
+          // Add row click functionality here
+        }}
+        onSelectionChange={(selectedRows) => {
+          console.log("Selection changed:", selectedRows);
+          // Add selection change functionality here
+        }}
+        onExport={(format) => {
+          console.log("Export requested:", format);
+          // Add custom export functionality here
+        }}
+      />
     </div>
   );
 }

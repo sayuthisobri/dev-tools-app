@@ -92,60 +92,60 @@ export function Combobox<T>({
       item.label
     : "-";
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className={cn("justify-between", props.triggerClass)}
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            role="combobox"
+            aria-expanded={open}
+            className={cn("justify-between", props.triggerClass)}
+          >
+            {id ? label : placeholder || "Select.."}
+            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          className={`w-[${props.width || "200px"}] p-0`}
+          sideOffset={0}
+          showArrow={false}
         >
-          {id ? label : placeholder || "Select.."}
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        className={`w-[${props.width || "200px"}] p-0`}
-        sideOffset={0}
-        showArrow={false}
-      >
-        <Command>
-          <CommandInput placeholder={props.searchPlaceholder || "Search"} />
-          <CommandList>
-            <CommandEmpty>{props.emptyNode || "No items found."}</CommandEmpty>
-            <CommandGroup>
-              {data.map((item) => {
-                const itemId = idFn(item.value);
-                return (
-                  <CommandItem
-                    key={itemId}
-                    value={itemId}
-                    onSelect={(current) => {
-                      const effectiveId = allowDeselect && current === id ? "" : current;
-                      console.debug("selected", itemId, item, id, effectiveId);
-                      setId(effectiveId);
-                      if (id !== effectiveId) {
-                        onChange && onChange(itemId, item.value);
-                      }
-                      setOpen(false);
-                    }}
-                  >
-                    {allowDeselect && (
-                      <Check
-                        className={cn(
-                          "mr-2 h-4 w-4",
-                          id === itemId ? "opacity-100" : "opacity-0"
-                        )}
-                      />
-                    )}
-                    {displayFn ? displayFn(item.value) : item.label}
-                  </CommandItem>
-                );
-              })}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+          <Command>
+            <CommandInput placeholder={props.searchPlaceholder || "Search"} />
+            <CommandList>
+              <CommandEmpty>{props.emptyNode || "No items found."}</CommandEmpty>
+              <CommandGroup>
+                {data.map((item) => {
+                  const itemId = idFn(item.value);
+                  return (
+                    <CommandItem
+                      key={itemId}
+                      value={itemId}
+                      onSelect={(current) => {
+                        const effectiveId = allowDeselect && current === id ? "" : current;
+                        console.debug("selected", itemId, item, id, effectiveId);
+                        setId(effectiveId);
+                        if (id !== effectiveId) {
+                          onChange && onChange(itemId, item.value);
+                        }
+                        setOpen(false);
+                      }}
+                    >
+                      {allowDeselect && (
+                        <Check
+                          className={cn(
+                            "mr-2 h-4 w-4",
+                            id === itemId ? "opacity-100" : "opacity-0"
+                          )}
+                        />
+                      )}
+                      {displayFn ? displayFn(item.value) : item.label}
+                    </CommandItem>
+                  );
+                })}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
   );
 }
