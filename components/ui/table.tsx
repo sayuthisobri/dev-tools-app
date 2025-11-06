@@ -1,28 +1,77 @@
-import React from 'react';
+import React, { useMemo, useCallback, useRef } from 'react';
+import ReactDataGrid from 'react-data-grid';
+import type { Column } from 'react-data-grid';
 import { cn } from '@/lib/utils';
 
-interface Column<T> {
+interface CustomColumn<T> {
   key: string;
   header: string;
   render?: (item: T, index: number) => React.ReactNode;
   className?: string;
+  sortable?: boolean;
+  filterable?: boolean;
 }
 
-interface TableProps<T> {
+interface TableProps<T extends { [key: string]: any }> {
   data: T[];
-  columns: Column<T>[];
+  columns: CustomColumn<T>[];
   loading?: boolean;
   emptyMessage?: string;
   className?: string;
+  virtualized?: boolean;
+  height?: number;
 }
 
-function Table<T>({
+// Helper function to get nested property value
+const getNestedValue = (obj: any, path: string) => {
+  return path.split('.').reduce((current: any, key: string) => {
+    return current && current[key] !== undefined ? current[key] : null;
+  }, obj);
+};
+
+// Custom formatter component for rendering cells
+const CustomCellFormatter = ({ value, row, rowIdx }: { value: any; row: any; rowIdx: number }) => {
+  return value || '-';
+};
+
+function Table<T extends { [key: string]: any }>({
   data,
   columns,
   loading = false,
   emptyMessage = "No data available",
-  className
+  className,
+  virtualized = false,
+  height = 400,
 }: TableProps<T>) {
+  const gridRef = useRef<any>(null);
+
+  // Convert our custom column format to react-data-grid format
+  const gridColumns = useMemo<Column<T>[]>(() => {
+    return columns.map((col): Column<T> => ({
+      key: col.key as keyof T,
+      name: col.header,
+      width: 120, // Default width
+      sortable: col.sortable !== false,
+      cellClass: col.className || '',
+      formatter: (props) => {
+        if (col.render) {
+          return col.render(props.row, props.rowIdx);
+        }
+        const value = getNestedValue(props.row, col.key);
+        return value || '-';
+      }
+    }));
+  }, [columns]);
+
+  // Process data for react-data-grid - ensure all rows have unique IDs
+  const gridData = useMemo(() => {
+    if (!data || data.length === 0) return [];
+    return data.map((row, index) => ({
+      ...row,
+      id: row.id || index, // Ensure each row has an id
+    }));
+  }, [data]);
+
   if (loading) {
     return (
       <div className={cn("flex items-center justify-center p-8", className)}>
@@ -40,42 +89,20 @@ function Table<T>({
   }
 
   return (
-    <div className={cn("overflow-x-auto", className)}>
-      <table className="w-full border-collapse">
-        <thead>
-          <tr className="border-b">
-            {columns.map((column) => (
-              <th
-                key={column.key}
-                className={cn(
-                  "text-left p-3 text-xs text-gray-700 bg-gray-50",
-                  column.className
-                )}
-              >
-                {column.header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((item, index) => (
-            <tr key={index} className="border-b hover:bg-gray-50">
-              {columns.map((column) => (
-                <td
-                  key={column.key}
-                  className={cn("p-3 text-gray-900 text-xs", column.className)}
-                >
-                  {column.render
-                    ? column.render(item, index)
-                    : (item as any)[column.key] || '-'}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className={cn("border rounded-lg", className)}>
+      <ReactDataGrid
+        ref={gridRef}
+        columns={gridColumns}
+        rows={gridData}
+        rowHeight={40}
+        headerRowHeight={40}
+        minHeight={virtualized ? height : undefined}
+        minColumnWidth={80}
+        enableCellSelect={false}
+        enableCellAutoFocus={false}
+      />
     </div>
   );
 }
 
-export { Table, type Column, type TableProps };
+export { Table, type CustomColumn as Column, type TableProps };

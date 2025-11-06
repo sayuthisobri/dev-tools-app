@@ -7,26 +7,26 @@ const getColumnsForResourceType = (resourceType: string): Column<any>[] => {
   switch (resourceType) {
     case 'kube_list_pods':
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-' },
-        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-' },
-        { key: 'status.phase', header: 'Status', render: (item) => item.status?.phase || '-' },
-        { key: 'spec.nodeName', header: 'Node', render: (item) => item.spec?.nodeName || '-' },
+        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-', sortable: true },
+        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-', sortable: true },
+        { key: 'status.phase', header: 'Status', render: (item) => item.status?.phase || '-', sortable: true },
+        { key: 'spec.nodeName', header: 'Node', render: (item) => item.spec?.nodeName || '-', sortable: true },
         { key: 'status.podIP', header: 'Pod IP', render: (item) => item.status?.podIP || '-' },
       ];
 
     case 'kube_list_deployments':
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-' },
-        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-' },
-        { key: 'spec.replicas', header: 'Replicas', render: (item) => item.spec?.replicas || '-' },
+        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-', sortable: true },
+        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-', sortable: true },
+        { key: 'spec.replicas', header: 'Replicas', render: (item) => item.spec?.replicas || '-', sortable: true },
         { key: 'status.readyReplicas', header: 'Ready', render: (item) => item.status?.readyReplicas || '0' },
         { key: 'status.availableReplicas', header: 'Available', render: (item) => item.status?.availableReplicas || '0' },
       ];
 
     case 'kube_list_jobs':
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-' },
-        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-' },
+        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-', sortable: true },
+        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-', sortable: true },
         { key: 'status.active', header: 'Active', render: (item) => item.status?.active || '0' },
         { key: 'status.succeeded', header: 'Succeeded', render: (item) => item.status?.succeeded || '0' },
         { key: 'status.failed', header: 'Failed', render: (item) => item.status?.failed || '0' },
@@ -34,8 +34,8 @@ const getColumnsForResourceType = (resourceType: string): Column<any>[] => {
 
     case 'kube_list_cronjobs':
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-' },
-        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-' },
+        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-', sortable: true },
+        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-', sortable: true },
         { key: 'spec.schedule', header: 'Schedule', render: (item) => item.spec?.schedule || '-' },
         { key: 'status.lastScheduleTime', header: 'Last Schedule', render: (item) => item.status?.lastScheduleTime || '-' },
         { key: 'status.active', header: 'Active Jobs', render: (item) => item.status?.active?.length || '0' },
@@ -70,8 +70,8 @@ const getColumnsForResourceType = (resourceType: string): Column<any>[] => {
 
     case 'kube_list_services':
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-' },
-        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-' },
+        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-', sortable: true },
+        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-', sortable: true },
         { key: 'spec.type', header: 'Type', render: (item) => item.spec?.type || '-' },
         { key: 'spec.clusterIP', header: 'Cluster IP', render: (item) => item.spec?.clusterIP || '-' },
         { key: 'spec.ports', header: 'Ports', render: (item) => {
@@ -83,8 +83,8 @@ const getColumnsForResourceType = (resourceType: string): Column<any>[] => {
 
     case 'kube_list_ingresses':
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-' },
-        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-' },
+        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-', sortable: true },
+        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-', sortable: true },
         { key: 'spec.rules', header: 'Hosts', render: (item) => {
           const rules = item.spec?.rules;
           if (!rules || !Array.isArray(rules)) return '-';
@@ -100,8 +100,8 @@ const getColumnsForResourceType = (resourceType: string): Column<any>[] => {
     case 'kube_list_configmaps':
     case 'kube_list_secrets':
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-' },
-        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-' },
+        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-', sortable: true },
+        { key: 'metadata.namespace', header: 'Namespace', render: (item) => item.metadata?.namespace || '-', sortable: true },
         { key: 'data', header: 'Keys', render: (item) => {
           const data = item.data || item.stringData;
           if (!data) return '-';
@@ -111,7 +111,7 @@ const getColumnsForResourceType = (resourceType: string): Column<any>[] => {
 
     case 'kube_list_namespaces':
       return [
-        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-' },
+        { key: 'metadata.name', header: 'Name', render: (item) => item.metadata?.name || '-', sortable: true },
         { key: 'status.phase', header: 'Status', render: (item) => item.status?.phase || '-' },
       ];
 
@@ -149,6 +149,9 @@ export function ResourceTable() {
 
   const emptyMessage = error ? `Error: ${error}` : "No resources found";
 
+  // Enable virtualization for large datasets (>100 rows)
+  const shouldVirtualize = (resources?.length || 0) > 50;
+
   return (
     <div className="mt-4">
       <Table
@@ -156,6 +159,8 @@ export function ResourceTable() {
         columns={columns}
         loading={loading}
         emptyMessage={emptyMessage}
+        virtualized={shouldVirtualize}
+        height={shouldVirtualize ? 600 : undefined}
         className="border rounded-lg"
       />
     </div>
