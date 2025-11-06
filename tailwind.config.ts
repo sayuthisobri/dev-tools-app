@@ -57,7 +57,7 @@ const themes = {
   },
 }
 
-module.exports = {
+export default {
   darkMode: 'class',
   content: [
     // './renderer/app/**/*.{js,ts,jsx,tsx}',
