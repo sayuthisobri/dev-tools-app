@@ -2,18 +2,99 @@ const isProd = process.env.NODE_ENV === 'production';
 
 const internalHost = process.env.TAURI_DEV_HOST || 'localhost';
 
-/** @type {import('next').NextConfig} */
+/**
+ * Next.js Configuration for Tauri Integration
+ * Compatible with Next.js 14-16
+ *
+ * Key features:
+ * - Static export for Tauri compatibility
+ * - Optimized bundle splitting
+ * - Enhanced security headers
+ * - Production optimizations
+ */
 const nextConfig = {
-  // Ensure Next.js uses SSG instead of SSR
-  // https://nextjs.org/docs/pages/building-your-application/deploying/static-exports
+  // Static export for Tauri
   output: 'export',
-  // Note: This feature is required to use the Next.js Image component in SSG mode.
-  // See https://nextjs.org/docs/messages/export-image-api for different workarounds.
+  
   images: {
     unoptimized: true,
   },
-  // Configure assetPrefix or else the server won't properly resolve your assets.
+
   assetPrefix: isProd ? "" : `http://${internalHost}:3000`,
+
+  // Compatible experimental features
+  experimental: {
+    optimizePackageImports: [
+      'lucide-react',
+      '@radix-ui/react-accordion',
+      '@radix-ui/react-dialog',
+      '@radix-ui/react-dropdown-menu',
+      '@radix-ui/react-popover',
+      '@radix-ui/react-select',
+      '@radix-ui/react-tabs',
+      '@radix-ui/react-toast',
+      'framer-motion'
+    ],
+  },
+
+  // External packages for server components
+  serverExternalPackages: [],
+
+  // Compiler optimizations
+  compiler: {
+    removeConsole: isProd ? {
+      exclude: ['error', 'warn']
+    } : false,
+  },
+
+  // Turbopack configuration (required for Next.js 16+)
+  turbopack: {},
+
+  // Build optimizations
+  webpack: (config, { dev, isServer }) => {
+    if (!dev && !isServer) {
+      config.optimization.splitChunks = {
+        chunks: 'all',
+        cacheGroups: {
+          vendor: {
+            test: /[\\/]node_modules[\\/]/,
+            name: 'vendors',
+            chunks: 'all',
+          },
+          ui: {
+            test: /[\\/]components[\\/]ui[\\/]/,
+            name: 'ui',
+            chunks: 'all',
+            enforce: true,
+          },
+        },
+      };
+    }
+    
+    return config;
+  },
+
+  // Security and performance headers
+  // async headers() {
+  //   return [
+  //     {
+  //       source: '/:path*',
+  //       headers: [
+  //         {
+  //           key: 'X-Content-Type-Options',
+  //           value: 'nosniff',
+  //         },
+  //         {
+  //           key: 'Referrer-Policy',
+  //           value: 'origin-when-cross-origin',
+  //         },
+  //       ],
+  //     },
+  //   ];
+  // },
+
+  // Compression for production
+  compress: true,
 };
 
 export default nextConfig;

@@ -23,8 +23,6 @@ import {open} from '@tauri-apps/plugin-dialog'
 import {Combobox} from '@/components/ui/combobox'
 import {invoke} from '@tauri-apps/api/core'
 import html2canvas from 'html2canvas-pro'
-import {Grid, IColumnConfig} from '@svar-ui/react-grid'
-import {WillowDark} from '@svar-ui/react-core'
 import {useAwsStore} from '@/stores/aws'
 import {useFilesPageStore} from '@/stores/files'
 
@@ -37,19 +35,19 @@ function SetupRemoteForm({className, ...props}: React.ComponentProps<'form'>) {
     host: z.string().min(5, {
       message: 'Please enter a valid host.',
     }),
-    port: z.coerce.number().max(65535, 'Please enter a valid port.').step(2),
-    profile: z.string(),
-    username: z.string(),
-    password: z.string(),
-    key: z.string(),
+    port: z.number().min(1).max(65535, 'Please enter a valid port.'),
+    profile: z.string().optional(),
+    username: z.string().optional(),
+    password: z.string().optional(),
+    key: z.string().optional(),
   })
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: {
       type: 's3',
-      profile: profile || '',
       host: 'msms.work:22',
       port: 22,
+      profile: '',
       username: '',
       password: '',
       key: '',
@@ -223,15 +221,6 @@ export default function FilesPage(): React.ReactNode {
       companyName: 'Glover - Hermiston',
     },
   ];
-
-  const columns: IColumnConfig[] = [
-    {id: 'id', width: 50, draggable: true},
-    {id: 'city', width: 100, header: 'City'},
-    {id: 'firstName', header: 'First Name', width: 150, sort: true, resize: true},
-    {id: 'lastName', header: 'Last Name', width: 150, sort: true, resize: true},
-    {id: 'email', header: 'Email'},
-    {id: 'companyName', header: 'Company'},
-  ];
   return (
     <div className="flex m-2 flex-col gap-2">
       <PageTitle>Remote Files</PageTitle>
@@ -279,9 +268,32 @@ export default function FilesPage(): React.ReactNode {
       <div>
 
         <div className={''}>
-          <WillowDark>
-            <Grid data={data} columns={columns} reorder={false}/>
-          </WillowDark>
+          <div className="border rounded-lg overflow-hidden">
+            <table className="w-full">
+              <thead className="bg-muted/50">
+                <tr>
+                  <th className="text-left p-2 border-b">ID</th>
+                  <th className="text-left p-2 border-b">City</th>
+                  <th className="text-left p-2 border-b">First Name</th>
+                  <th className="text-left p-2 border-b">Last Name</th>
+                  <th className="text-left p-2 border-b">Email</th>
+                  <th className="text-left p-2 border-b">Company</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.map((row) => (
+                  <tr key={row.id} className="border-b hover:bg-muted/30">
+                    <td className="p-2">{row.id}</td>
+                    <td className="p-2">{row.city}</td>
+                    <td className="p-2">{row.firstName}</td>
+                    <td className="p-2">{row.lastName}</td>
+                    <td className="p-2">{row.email}</td>
+                    <td className="p-2">{row.companyName}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>

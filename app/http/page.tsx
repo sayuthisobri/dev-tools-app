@@ -87,7 +87,7 @@ export default function HttpPage(): React.ReactNode {
     })
     toast.promise(promise, {
       loading: 'Loading',
-      success: (d) => `${d.status} ${d.url} body len:${d.length}`,
+      success: (d) => `${d.status} ${d['url']} body len:${d.length}`,
       error: e => e?.message || 'Failed!',
     })
     return await promise

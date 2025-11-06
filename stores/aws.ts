@@ -18,7 +18,6 @@ export interface AwsState {
 }
 
 const initializer: StateCreator<AwsState> = (set) => ({
-  profile: undefined,
   setProfile: (profile: string) => set({ profile }),
   profiles: [],
   setProfiles: (profiles: string[]) => set({ profiles }),

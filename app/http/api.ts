@@ -67,7 +67,11 @@ function is_json(str: string) {
   if (value.length < 2) {
     return false;
   }
-  const key = value[0] + value[value.length - 1];
+  const lastChar = value[value.length - 1];
+  if (lastChar === undefined) {
+    return false;
+  }
+  const key = value[0] + lastChar;
   return key === '{}' || key === '[]';
 }
 

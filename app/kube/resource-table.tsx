@@ -154,7 +154,7 @@ export function ResourceTable() {
 
   return (
     <div className="mt-4">
-      <Table
+      {/* <Table
         data={resources || []}
         columns={columns}
         loading={loading}
@@ -162,7 +162,7 @@ export function ResourceTable() {
         virtualized={shouldVirtualize}
         height={shouldVirtualize ? 600 : undefined}
         className="border rounded-lg"
-      />
+      /> */}
     </div>
   );
 }

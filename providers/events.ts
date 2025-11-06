@@ -6,9 +6,13 @@ export async function listen<T>(event: string, callback: EventCallback<T>, mode:
   if (mode === 'tauri' && isTauri()) {
     return await listenTauri<T>(event, callback)
   } else {
-    window.addEventListener(event, (e) => {
+    const listener = (e: Event) => {
       callback(e as any)
-    })
+    }
+    window.addEventListener(event, listener)
+    return () => {
+      window.removeEventListener(event, listener)
+    }
   }
 
 } 

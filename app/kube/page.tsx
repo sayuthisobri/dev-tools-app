@@ -56,9 +56,9 @@ function ContextDropdown({
   return (
     <Combobox
       data={contexts}
-      idFn={(c) => c.name}
+      idFn={(c) => c?.name || ''}
       displayFn={(item) =>
-        `${item.name} (${item.context.namespace || "default"})`
+        `${item?.name || ''} (${item?.context.namespace || "default"})`
       }
       value={contexts.find((c) => c.value.name === currentContext)?.value}
       placeholder="Context"
@@ -77,16 +77,19 @@ function ContextInfo() {
     if (currentContext && kube) {
       return kube.contexts.find((c) => c.name === currentContext);
     }
+    return null;
   }, [currentContext, kube]);
   const user = useMemo(() => {
     if (currentContext && kube) {
       return kube.users.find((c) => c.name === ctx?.context.user);
     }
+    return null;
   }, [ctx, kube]);
   const cluster = useMemo(() => {
     if (currentContext && kube) {
       return kube.clusters.find((c) => c.name === ctx?.context.cluster);
     }
+    return null;
   }, [ctx, kube]);
   return (
     <div className="flex flex-col text-sm text-gray-400">

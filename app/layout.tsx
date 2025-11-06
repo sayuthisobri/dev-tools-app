@@ -17,7 +17,6 @@ import {useFileDrop} from '@/hooks/file-drop'
 import {MyTransition} from '@/app/page-transition'
 
 import {debug, error, info, trace, warn} from '@tauri-apps/plugin-log';
-import '@svar-ui/react-grid/all.css';
 import {isObjectLike} from 'lodash'
 
 const geistSans = localFont({

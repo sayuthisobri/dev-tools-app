@@ -22,36 +22,32 @@ export interface KubeState {
 }
 
 const initializer: StateCreator<KubeState> = (set, get) => ({
-  currentContext: undefined,
   setCurrentContext: (context: string) => {
     set({ currentContext: context });
     if (get().kube) {
       const namespace = get().kube?.contexts?.find((c) => c.name === context)
         ?.context.namespace;
-      set({ namespace });
+      if (namespace) set({ namespace });
     }
   },
-  namespace: undefined,
   setNamespace: (namespace: string) => set({ namespace }),
-  configPath: undefined,
-  kube: undefined,
-  selectedResourceType: undefined,
   setSelectedResourceType: (type: string) =>
     set({ selectedResourceType: type }),
-  resources: undefined,
-  setResources: (resources?: any[]) => set({ resources }),
+  setResources: (resources?: any[]) => set({ resources: resources ?? [] }),
   loading: false,
   setLoading: (loading: boolean) => set({ loading }),
-  error: undefined,
-  setError: (error?: string) => set({ error }),
+  setError: (error?: string) => set(error ? { error } : {}),
   loadKubeConfig: async (path: string = "~/.kube/config") => {
     const kube = await loadKube(path);
+    const namespace = kube?.contexts?.find((c) => c.name === kube?.currentContext)
+      ?.context.namespace;
+    const currentContext = get().currentContext || kube?.currentContext;
+    
     set({
-      kube,
+      ...(kube && { kube }),
       configPath: path,
-      namespace: kube?.contexts?.find((c) => c.name === kube?.currentContext)
-        ?.context.namespace,
-      currentContext: get().currentContext || kube?.currentContext,
+      ...(namespace && { namespace }),
+      ...(currentContext && { currentContext }),
     });
     return kube;
   },

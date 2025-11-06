@@ -51,7 +51,7 @@ export default function SettingPage(): React.ReactNode {
   }, [setDockState]);
 
   const handleProgressChange = async (value: number[]) => {
-    const progress = value[0] / 100;
+    const progress = (value[0] ?? 0) / 100;
     setProgressValue(value);
     try {
       await run("set_dock_progress", { progress });

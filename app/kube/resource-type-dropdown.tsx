@@ -26,7 +26,7 @@ export function ResourceTypeDropdown() {
       value={selectedResourceType}
       placeholder="Select Resource Type"
       onChange={(id, value) => {
-        setSelectedResourceType?.(value);
+        setSelectedResourceType?.(value || '');
         toast.success(`Selected resource type: ${resourceTypes.find((rt) => rt.value === value)?.label}`);
       }}
     />

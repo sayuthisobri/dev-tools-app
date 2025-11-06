@@ -1,26 +1,81 @@
 {
   "compilerOptions": {
-    "lib": ["dom", "dom.iterable", "esnext"],
+    // TypeScript version compatibility
+    "target": "ES2020",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "allowJs": true,
     "skipLibCheck": true,
+    // Strict type checking for better development experience
     "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "strictBindCallApply": true,
+    "strictPropertyInitialization": true,
+    "noImplicitThis": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    // Module resolution and emit configuration
     "noEmit": true,
     "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
     "module": "esnext",
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "jsx": "preserve",
+    // React 19 and JSX configuration
+    "jsx": "react-jsx",
     "incremental": true,
+    // Enhanced module detection
+    "moduleDetection": "force",
+    // Plugin support for better IDE integration
     "plugins": [
       {
         "name": "next"
       }
     ],
+    // Path mapping for cleaner imports
     "paths": {
-      "@/*": ["./*"]
-    }
+      "@/*": [
+        "./*"
+      ]
+    },
+    // React 19 and modern JavaScript features
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+    // Enhanced type checking for React 19
+    "types": [
+      "node",
+      "react",
+      "react-dom"
+    ],
+    // Performance optimizations
+    "exactOptionalPropertyTypes": true,
+    "noPropertyAccessFromIndexSignature": true,
+    // Next.js 15 specific optimizations
+    "forceConsistentCasingInFileNames": true,
+    "verbatimModuleSyntax": false
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules"]
+  // Include patterns for TypeScript
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  // Exclude patterns for better performance
+  "exclude": [
+    "node_modules",
+    "src-tauri",
+    "dist",
+    ".next",
+    "out"
+  ]
 }

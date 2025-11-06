@@ -6,7 +6,7 @@ import React, {useContext, useEffect, useRef} from 'react'
 import {LayoutRouterContext} from 'next/dist/shared/lib/app-router-context.shared-runtime'
 
 function usePreviousValue<T>(value: T): T | undefined {
-  const prevValue = useRef<T>()
+  const prevValue = useRef<T>(undefined)
 
   useEffect(() => {
     prevValue.current = value
@@ -74,12 +74,12 @@ export function LayoutTransition(props: {
     <AnimatePresence mode={'wait'} initial={false}>
       <motion.div
         className={props.className}
-        style={props.style}
+        style={props.style ?? {}}
         key={segment}
-        initial={props.initial}
-        animate={props.animate}
-        variants={props.variants}
-        exit={props.exit}
+        initial={props.initial ?? 'hidden'}
+        animate={props.animate ?? 'enter'}
+        variants={props.variants ?? variants}
+        exit={props.exit ?? 'exit'}
       >
         <FrozenRouter>{props.children}</FrozenRouter>
       </motion.div>

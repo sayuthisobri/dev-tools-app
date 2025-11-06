@@ -9,9 +9,11 @@ type ToasterProps = React.ComponentProps<typeof Sonner>
 const Toaster = ({toastOptions, className, ...props}: ToasterProps) => {
   const {theme = 'system'} = useTheme()
 
+  const resolvedTheme = (theme ?? 'system') as 'light' | 'dark' | 'system';
+
   return (
     <Sonner
-      theme={theme as ToasterProps['theme']}
+      theme={resolvedTheme}
       className={cn('toaster', className)}
       toastOptions={Object.assign({
         // unstyled: true,
