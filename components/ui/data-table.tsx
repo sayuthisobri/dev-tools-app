@@ -56,6 +56,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { debounce } from "lodash";
 
 // Enhanced types
 export interface DataTableColumn<T> {
@@ -99,7 +100,7 @@ export interface DataTableProps<T extends { [key: string]: any }> {
   title?: string;
   subtitle?: string;
   footer?: React.ReactNode;
-  maxHeight?: number;
+  maxHeight?: number | string;
 }
 
 export interface DataTableRef {
@@ -262,13 +263,35 @@ export const DataTable = React.forwardRef<DataTableRef, DataTableProps<any>>(
       setVisibleColumns(new Set(columns.map((col) => String(col.accessorKey))));
     }, [columns]);
 
-    // Handle selection changes
+    // Optimized selection change handling with memoization and debounce
+    
+    // 1. Memoize selected data to avoid redundant filtering
+    const selectedData = useMemo(() => {
+      if (selectedRows.size === 0) return [];
+      return data.filter((_, index) => selectedRows.has(index));
+    }, [data, selectedRows]);
+
+    // 2. Create debounced callback to reduce frequency of calls
+    const debouncedSelectionChange = useCallback(
+      debounce((newSelectedRows: any[]) => {
+        onSelectionChange?.(newSelectedRows);
+      }, 150), // 150ms debounce delay for optimal balance
+      [onSelectionChange]
+    );
+
+    // 3. Trigger debounced callback only when selected data actually changes
     useEffect(() => {
-      if (onSelectionChange) {
-        const selectedData = data.filter((_, index) => selectedRows.has(index));
-        onSelectionChange(selectedData);
+      if (onSelectionChange && selectedRows.size > 0) {
+        debouncedSelectionChange(selectedData);
       }
-    }, [selectedRows, data, onSelectionChange]);
+    }, [selectedData, debouncedSelectionChange]);
+
+    // 4. Cleanup debounced function on unmount
+    useEffect(() => {
+      return () => {
+        debouncedSelectionChange.cancel();
+      };
+    }, [debouncedSelectionChange]);
 
     // Filter and sort data
     const filteredAndSortedData = useMemo(() => {
@@ -544,7 +567,7 @@ export const DataTable = React.forwardRef<DataTableRef, DataTableProps<any>>(
     }
 
     return (
-      <div className={`space-y-4 ${className}`}>
+      <div className={`space-y-2 ${className}`}>
         {/* Header */}
         {(title || enableGlobalSearch || enableColumnVisibility) && (
           <div className="flex items-center justify-between">
@@ -629,19 +652,22 @@ export const DataTable = React.forwardRef<DataTableRef, DataTableProps<any>>(
         </div>
 
         {/* Table */}
-        <div className="rounded-md border">
+        <div className="rounded-md border flex-1 min-h-0">
           <div
-            className="overflow-auto"
-            style={{ maxHeight: `${maxHeight}px` }}
+            className="overflow-auto h-full"
+            style={{
+              maxHeight:
+                typeof maxHeight === "number" ? `${maxHeight}px` : maxHeight,
+            }}
           >
             <Table>
               <TableHeader
-                className={stickyHeader ? "sticky top-0 bg-background" : ""}
+                className={stickyHeader ? "sticky top-0 bg-background/50" : ""}
               >
                 <TableRow>
                   {/* Row selection column */}
                   {enableRowSelection && (
-                    <TableHead className="w-12">
+                    <TableHead className="w-8 pl-2">
                       <Checkbox
                         checked={isAllPageRowsSelected}
                         onCheckedChange={handleSelectAll}
@@ -710,7 +736,7 @@ export const DataTable = React.forwardRef<DataTableRef, DataTableProps<any>>(
                     >
                       {/* Row selection cell */}
                       {enableRowSelection && (
-                        <TableCell>
+                        <TableCell className="pl-2">
                           <Checkbox
                             checked={selectedRows.has(rowIndex)}
                             onCheckedChange={(checked) =>
@@ -760,7 +786,7 @@ export const DataTable = React.forwardRef<DataTableRef, DataTableProps<any>>(
 
         {/* Pagination */}
         {enablePagination && (
-          <div className="flex items-center text-sm justify-between space-x-2 py-4">
+          <div className="flex items-center text-sm justify-between space-x-2">
             <div className="flex-1 text-sm text-muted-foreground">
               {selectedRows.size > 0 && (
                 <>
@@ -781,7 +807,7 @@ export const DataTable = React.forwardRef<DataTableRef, DataTableProps<any>>(
                   setCurrentPage(0);
                 }}
               >
-                <SelectTrigger className="h-8 w-[70px]">
+                <SelectTrigger className="h-10 w-[70px]">
                   <SelectValue placeholder={`${pageSize}`} />
                 </SelectTrigger>
                 <SelectContent>
@@ -845,6 +871,22 @@ export const DataTable = React.forwardRef<DataTableRef, DataTableProps<any>>(
               </div>
             )}
           </div>
+        ) || (
+          <>
+            <div className="flex items-center text-sm justify-between space-x-2">
+              <div className="flex-1 text-sm text-muted-foreground">
+                {selectedRows.size > 0 && (
+                  <>
+                    {selectedRows.size} of {filteredAndSortedData.length} row(s)
+                    selected.
+                  </>
+                )}
+                {selectedRows.size === 0 && (
+                  <>{filteredAndSortedData.length} total row(s).</>
+                )}
+              </div>
+            </div>
+          </>
         )}
 
         {/* Custom footer */}

@@ -1,4 +1,5 @@
-import {run} from '@/lib/utils'
+import { run } from "@/lib/utils";
+import { has, isObject, isObjectLike } from "lodash";
 
 export const loadKubeConfig: (
   path?: string
@@ -10,13 +11,15 @@ export const loadKubeConfig: (
       res.currentContext = res["current-context"];
       delete res["current-context"];
 
-      res.users = res.users?.filter((u:any)=>!!u.user).map((u:any)=>{
-        u.user.clientCertificate = u.user['client-certificate'];
-        delete u.user['client-certificate'];
-        u.user.clientKey = u.user['client-key'];
-        delete u.user['client-key'];
-        return u;
-      })
+      res.users = res.users
+        ?.filter((u: any) => !!u.user)
+        .map((u: any) => {
+          u.user.clientCertificate = u.user["client-certificate"];
+          delete u.user["client-certificate"];
+          u.user.clientKey = u.user["client-key"];
+          delete u.user["client-key"];
+          return u;
+        });
       return res as KubeConfig;
     }
     throw new Error("Invalid KubeConfig format");
@@ -79,4 +82,30 @@ export interface ClusterInfo {
   certificateAuthority?: string;
   certificateAuthorityData?: string; // base64-encoded
   insecureSkipTlsVerify?: boolean;
+}
+
+export function handleAuthError(reason: any): PromiseLike<never> {
+  console.error("Authentication error:", reason);
+  if (
+    isObjectLike(reason) &&
+    isObject(reason) &&
+    has(reason, "code") &&
+    has(reason, "message")
+  ) {
+    const code = reason["code"];
+    const message = String(reason["message"]);
+    if (
+      code === 401 ||
+      code === "Unauthorized" ||
+      message.includes("auth exec")
+    ) {
+      return Promise.reject({
+        code: code ?? 401,
+        message: `Authentication error`,
+        details:
+          "Credentials are invalid or expired. Please check your kubeconfig and ensure your credentials are valid.",
+      });
+    }
+  }
+  return Promise.reject(reason);
 }

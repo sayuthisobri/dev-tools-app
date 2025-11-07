@@ -14,29 +14,36 @@ import { cn } from "@/lib/utils";
 const selectStyles = {
   control: (provided: any, state: any) => ({
     ...provided,
-    minHeight: "40px",
-    borderColor: state.isFocused ? "hsl(var(--ring))" : "hsl(var(--input))",
-    boxShadow: state.isFocused ? "0 0 0 2px hsl(var(--ring))" : "none",
+    minHeight: "18px",
+    borderColor: state.isFocused ? "hsl(var(--ring)/0.3)" : "hsl(var(--input))",
+    outline: "none",
+    boxShadow: state.isFocused ? "0 0 0 2px hsl(var(--ring)/0.1)" : "none",
+
     "&:hover": {
       borderColor: "hsl(var(--input))",
+      boxShadow: "0 0 0 2px hsl(var(--ring)/0.1)",
     },
-    backgroundColor: "hsl(var(--background))",
-    fontSize: "14px",
+    backgroundColor: "hsl(var(--background)/0.2)",
+    // fontSize: "14px",
   }),
   input: (provided: any) => ({
     ...provided,
     color: "hsl(var(--foreground))",
-    fontSize: "14px",
   }),
   placeholder: (provided: any) => ({
     ...provided,
     color: "hsl(var(--muted-foreground))",
-    fontSize: "14px",
+    fontSize: "12px",
+  }),
+  valueContainer: (provided: any) => ({
+    ...provided,
+    padding: "0 6px",
+    // gap: "4px",
   }),
   singleValue: (provided: any) => ({
     ...provided,
     color: "hsl(var(--foreground))",
-    fontSize: "14px",
+    fontSize: "12px",
   }),
   multiValue: (provided: any) => ({
     ...provided,
@@ -60,9 +67,9 @@ const selectStyles = {
   }),
   dropdownIndicator: (provided: any) => ({
     ...provided,
-    color: "hsl(var(--muted-foreground))",
+    color: "hsl(var(--muted-foreground)/0.4)",
     "&:hover": {
-      color: "hsl(var(--foreground))",
+      color: "hsl(var(--foreground)/0.5)",
     },
   }),
   indicatorSeparator: (provided: any) => ({
@@ -71,7 +78,7 @@ const selectStyles = {
   }),
   menu: (provided: any) => ({
     ...provided,
-    backgroundColor: "hsl(var(--popover))",
+    backgroundColor: "hsl(var(--accent)/0.85)",
     border: "1px solid hsl(var(--border))",
     borderRadius: "8px",
     boxShadow:
@@ -85,7 +92,7 @@ const selectStyles = {
   option: (provided: any, state: any) => ({
     ...provided,
     backgroundColor: state.isSelected
-      ? "hsl(var(--primary))"
+      ? "hsl(var(--primary)/0.4)"
       : state.isFocused
       ? "hsl(var(--accent))"
       : "transparent",
@@ -94,12 +101,13 @@ const selectStyles = {
       : state.isFocused
       ? "hsl(var(--accent-foreground))"
       : "hsl(var(--popover-foreground))",
-    fontSize: "14px",
-    padding: "8px 12px",
+    fontSize: "12px",
+    padding: "2px 8px",
+    borderRadius: "var(--radius)",
     "&:hover": {
       backgroundColor: state.isSelected
-        ? "hsl(var(--primary))"
-        : "hsl(var(--accent))",
+        ? "hsl(var(--primary)/0.5)"
+        : "hsl(var(--primary)/0.1)",
       color: state.isSelected
         ? "hsl(var(--primary-foreground))"
         : "hsl(var(--accent-foreground))",
@@ -149,9 +157,9 @@ const Select = React.forwardRef<any, CustomSelectProps>(
             (child.type as any)?.displayName === SelectItem.displayName
         ) as React.ReactNode[];
 
-      console.log("contentChildren", contentChildren);
+      // console.log("contentChildren", contentChildren);
       if (contentChildren?.length > 0) {
-        console.log("itemProps", contentChildren);
+        // console.log("itemProps", contentChildren);
         return contentChildren
           .map((child) => {
             if (React.isValidElement(child)) {
@@ -246,7 +254,7 @@ const SelectTrigger = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background data-[placeholder]:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
+      "flex h-10 w-full items-center justify-between rounded-md border border-input bg-background/20 px-3 py-2 text-sm ring-offset-background data-[placeholder]:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
       className
     )}
     {...props}

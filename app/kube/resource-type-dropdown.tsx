@@ -21,14 +21,16 @@ export function ResourceTypeDropdown() {
   ];
 
   return (
-    <Combobox
-      data={resourceTypes}
-      value={selectedResourceType}
-      placeholder="Select Resource Type"
-      onChange={(id, value) => {
-        setSelectedResourceType?.(value || '');
-        toast.success(`Selected resource type: ${resourceTypes.find((rt) => rt.value === value)?.label}`);
-      }}
-    />
+    <div>
+      <Combobox
+        data={resourceTypes}
+        value={selectedResourceType}
+        placeholder="Select Resource Type"
+        onChange={(id, value) => {
+          setSelectedResourceType?.(value || '');
+          toast.success(`Selected resource type: ${resourceTypes.find((rt) => rt.value === value)?.label}`);
+        }}
+      />
+    </div>
   );
 }

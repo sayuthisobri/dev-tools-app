@@ -234,7 +234,7 @@ export function ResourceTable() {
   }, []);
 
   return (
-    <div className="mt-4">
+    <div className="flex-1 flex flex-col h-full min-h-0">
       <DataTable
         ref={dataTableRef}
         data={resources || []}
@@ -248,18 +248,20 @@ export function ResourceTable() {
         enableGlobalSearch={true}
         // enableColumnFilters={true}
         enableSorting={true}
-        enablePagination={true}
+        enablePagination={false}
         pageSizeOptions={[50, 100, 500, 1000]}
         defaultPageSize={100}
         stickyHeader={true}
-        title={
-          selectedResourceType
-            ? `Kubernetes ${selectedResourceType
-                .replace("kube_list_", "")
-                .replace("_", " ")}`
-            : "Resources"
-        }
-        maxHeight={600}
+        // title={
+        //   selectedResourceType
+        //     ? `${selectedResourceType
+        //         .replace("kube_list_", "")
+        //         .replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase())}`
+        //     : "Resources"
+        // }
+        // maxHeight="calc(100vh - 500px)" // Dynamic height calculation
+        // maxHeight="100%" // Dynamic height calculation
+        className="flex-1 flex flex-col h-full"
         onRowClick={(row) => {
           console.log("Row clicked:", row);
           // Add row click functionality here

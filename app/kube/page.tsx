@@ -16,7 +16,7 @@ import { PageTitle } from "@/components/ui/typography";
 import { RefreshCwIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { NamedContext } from "./api";
+import { handleAuthError, NamedContext } from "./api";
 import { debounce, has, isObject, isObjectLike } from "lodash";
 import { useKubeStore } from "@/stores/kube";
 import { HoverCard, HoverCardContent } from "@/components/ui/hover-card";
@@ -56,9 +56,9 @@ function ContextDropdown({
   return (
     <Combobox
       data={contexts}
-      idFn={(c) => c?.name || ''}
+      idFn={(c) => c?.name || ""}
       displayFn={(item) =>
-        `${item?.name || ''} (${item?.context.namespace || "default"})`
+        `${item?.name || ""} (${item?.context.namespace || "default"})`
       }
       value={contexts.find((c) => c.value.name === currentContext)?.value}
       placeholder="Context"
@@ -193,7 +193,7 @@ export default function KubePage() {
         kubeConfig: configPath || "~/.kube/config",
         labelSelector: "",
         fieldSelector: "",
-      });
+      }).catch(handleAuthError);
       setResources(result as any[]);
       toast.success(
         `Fetched ${Array.isArray(result) ? result.length : 0} resources`
@@ -204,7 +204,9 @@ export default function KubePage() {
         ? err?.message
         : "Failed to fetch resources";
       setError(errorMessage);
-      toast.error(errorMessage, {});
+      toast.error(errorMessage, {
+        description: has(err, "details") ? err?.details : undefined,
+      });
     } finally {
       setLoading(false);
     }
@@ -220,20 +222,20 @@ export default function KubePage() {
       }
       return k;
     });
-  }, 500);
+  }, 250);
 
-  useEffect(() => {
-    debouncedRefresh();
-  }, []);
+  // useEffect(() => {
+  //   debouncedRefresh();
+  // }, []);
 
   useEffect(() => {
     if (selectedResourceType) {
-      fetchResources();
+      debouncedRefresh();
     }
   }, [selectedResourceType, currentContext]);
 
   return (
-    <div className="flex gap-2 flex-col p-2">
+    <div className="flex flex-col gap-2 p-2 h-full overflow-hidden">
       <PageTitle
         rightSection={
           <div className="flex gap-2 items-center">
@@ -254,12 +256,9 @@ export default function KubePage() {
       >
         Kubernetes
       </PageTitle>
-      <div className="flex flex-col gap-2">
-        <ContextInfo />
-        <ResourceTypeDropdown />
-        <ResourceTable />
-        {/* <DrawerDemo /> */}
-      </div>
+      <ContextInfo />
+      <ResourceTypeDropdown />
+      <ResourceTable />
     </div>
   );
 }
