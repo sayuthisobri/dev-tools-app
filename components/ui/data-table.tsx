@@ -16,8 +16,11 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuCheckboxItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { Search, Download, RefreshCw, Loader2 } from "lucide-react";
+import { Search, Download, RefreshCw, Loader2, Settings } from "lucide-react";
 import {
   Grid,
   IApi,
@@ -100,6 +103,7 @@ export const DataTable = React.forwardRef<DataTableRef, DataTableProps<any>>(
     // State management
     const [globalFilter, setGlobalFilter] = useState("");
     const [api, setApi] = useState<IApi | null>(null);
+    const [columnVisibility, setColumnVisibility] = useState<Record<string, boolean>>({});
     const searchInputRef = useRef<HTMLInputElement>(null);
 
     // Filter data
@@ -194,7 +198,11 @@ export const DataTable = React.forwardRef<DataTableRef, DataTableProps<any>>(
       );
     }
 
-    function setColumnVisibility(columnId: string, isVisible: boolean) {
+    function handleColumnVisibilityChange(columnId: string, isVisible: boolean) {
+      setColumnVisibility(prev => ({
+        ...prev,
+        [columnId]: isVisible
+      }));
       api?.exec("hide-column", {
         id: columnId,
         mode: !isVisible,
@@ -217,6 +225,35 @@ export const DataTable = React.forwardRef<DataTableRef, DataTableProps<any>>(
               {subtitle && <p className="text-sm text-gray-600">{subtitle}</p>}
             </div>
             <div className="flex items-center space-x-2">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="ml-auto h-8">
+                    <Settings className="h-4 w-4" />
+                    <span className="sr-only">Toggle columns</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-[150px]">
+                  <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {columns.map((column) => {
+                    const key = String(column.id);
+                    return (
+                      <DropdownMenuCheckboxItem
+                        key={key}
+                        className="capitalize"
+                        checked={columnVisibility[key] ?? true}
+                        onCheckedChange={(value) =>
+                          handleColumnVisibilityChange(key, !!value)
+                        }
+                      >
+                        <div className="flex items-center gap-2">
+                          {String(column.header)}
+                        </div>
+                      </DropdownMenuCheckboxItem>
+                    );
+                  })}
+                </DropdownMenuContent>
+              </DropdownMenu>
               {onExport && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
