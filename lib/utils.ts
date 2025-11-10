@@ -1,6 +1,7 @@
 import {type ClassValue, clsx} from 'clsx'
 import {twMerge} from 'tailwind-merge'
-import {invoke, InvokeArgs, isTauri as isTauriMode} from '@tauri-apps/api/core'
+import {Channel, invoke, InvokeArgs, isTauri as isTauriMode} from '@tauri-apps/api/core'
+import { register } from 'module'
 
 const debug = console.info
 
@@ -24,6 +25,20 @@ export type OptionalFields<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, 
  */
 export type OptionalParams<T extends (...args: any[]) => any, K extends keyof Parameters<T>[0]> =
   (args: OptionalFields<Parameters<T>[0], K>) => ReturnType<T>;
+
+export interface ShortcutEvent {
+  shortcut: string
+  id: number
+  state: 'Released' | 'Pressed'
+}
+
+export async function registerShortcut(shortcuts: string[], handler: (event: ShortcutEvent) => void) {
+  const h = new Channel<ShortcutEvent>();
+  await run("plugin:global-shortcut|register", {
+    shortcuts,
+    handler: h,
+  });
+}
 
 export async function run<T, REQ = any>(cmd: string, args?: InvokeArgs & REQ): Promise<T> {
   if (isWebMode()) {

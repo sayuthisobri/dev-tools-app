@@ -50,11 +50,11 @@
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
     // Enhanced type checking for React 19
-    "types": [
-      "node",
-      "react",
-      "react-dom"
-    ],
+    // "types": [
+    //   "node",
+    //   "react",
+    //   "react-dom"
+    // ],
     // Performance optimizations
     "exactOptionalPropertyTypes": true,
     "noPropertyAccessFromIndexSignature": true,
@@ -68,7 +68,8 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    "app/globals.css.d.ts"
   ],
   // Exclude patterns for better performance
   "exclude": [

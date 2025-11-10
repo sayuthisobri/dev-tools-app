@@ -229,6 +229,7 @@ export default function KubePage() {
   // }, []);
 
   useEffect(() => {
+    setLoading(true);
     if (selectedResourceType) {
       debouncedRefresh();
     }

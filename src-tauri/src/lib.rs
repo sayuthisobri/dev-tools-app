@@ -170,6 +170,15 @@ fn setup_menu(app: &mut App) -> Result<(), Box<dyn Error>> {
         .separator()
         .item(&settings)
         .separator();
+    let edit_submenu_builder = SubmenuBuilder::new(app, "Edit")
+        .undo()
+        .redo()
+        .separator()
+        .cut()
+        .copy()
+        .paste()
+        .separator()
+        .select_all();
     // #[cfg(debug_assertions)]
     {
         let refresh = MenuItemBuilder::new("Refresh")
@@ -182,6 +191,7 @@ fn setup_menu(app: &mut App) -> Result<(), Box<dyn Error>> {
     let menu = MenuBuilder::new(app)
         .items(&[
             &app_submenu,
+            &edit_submenu_builder.build()?,
             // ... include references to any other submenus
         ])
         .build()?;

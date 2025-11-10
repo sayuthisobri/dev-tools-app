@@ -1,6 +1,8 @@
+@import '../assets/grid.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
 
 body {
     /*background: transparent;*/
@@ -85,17 +87,21 @@ body {
     }
 }
 
-@layer components {
-}
+@layer components {}
 
 div.wx-willow-dark-theme {
     --wx-background: transparent;
+    @apply h-full w-full;
 
     .wx-table-box {
-        @apply rounded-lg;
+        @apply rounded-lg min-h-0 flex-1 w-full select-text;
+
+        /* .wx-row:last-child{
+            @apply border-b;
+        } */
 
         .wx-cell[role=columnheader] {
-            @apply bg-gray-100 text-blue-800;
+            @apply bg-gray-100/90 text-blue-800;
         }
     }
 }
