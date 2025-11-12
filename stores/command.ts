@@ -2,6 +2,8 @@ import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.share
 import { create, StateCreator } from "zustand";
 import { createJSONStorage, devtools, persist } from "zustand/middleware";
 
+let previousFocusedElement: Element | null = null;
+
 const modules: { name: string; href: string; keywords?: string[] }[] = [
   { name: "Dashboard", href: "/", keywords: ["home", "main"] },
   { name: "Kubernetes", href: "/kube", keywords: ["k8s", "kube"] },
@@ -60,8 +62,19 @@ export interface CommandState {
 const initializer: StateCreator<CommandState> = (set, get) => ({
   isOpen: false,
   setOpen: (open: boolean) => {
-    // get().refreshRouter();
-    set({ isOpen: open });
+    if (open) {
+      previousFocusedElement = document.activeElement as Element;
+      set((state) => ({ ...state, isOpen: true }));
+    } else {
+      set((state) => ({ ...state, isOpen: false }));
+      if (previousFocusedElement && previousFocusedElement !== document.body) {
+        setTimeout(() => {
+          (previousFocusedElement as HTMLElement).focus();
+          previousFocusedElement = null;
+        }, 200);
+        // console.trace("Focus restored to ", previousFocusedElement);
+      }
+    }
   },
   subGroup: [],
   groupSorting: [

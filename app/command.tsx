@@ -40,11 +40,11 @@ export function CommandMenu() {
       //   e.preventDefault();
       //   setOpen((open) => !open);
       // }
-      if (e.key === ":") {
-        // if current target is input, do nothing
-        if (e.target instanceof HTMLInputElement) {
-          return;
-        }
+      // console.log("keydown", e);
+      if (e.key === ":" && !(e.target instanceof HTMLInputElement)) {
+        e.preventDefault();
+        setOpen(true);
+      }else if (e.key === "k" && e.metaKey) {
         e.preventDefault();
         setOpen(true);
       }

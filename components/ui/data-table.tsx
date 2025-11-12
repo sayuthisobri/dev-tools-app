@@ -71,7 +71,10 @@ export interface DataTableProps<T extends { [key: string]: any }> {
   onColumnWidthChange?: (columnId: string, newWidth: number) => void;
   onCellFocus?: (cell: {
     rowId: string;
-    columnId: string;
+    column: {
+      id: string;
+      header: string;
+    };
     row: any;
     value: any;
   }) => void;
@@ -125,7 +128,10 @@ export const DataTable = React.forwardRef<DataTableRef, DataTableProps<any>>(
       api.on("focus-cell", ({ row: rid, column: columnId, ...all }) => {
         const row = rid && api.getRow(rid);
         onCellFocus?.({
-          columnId,
+          column: columnId && {
+            id: columnId,
+            header: api.getColumn(columnId).header,
+          },
           rowId: rid,
           row,
           value: getNestedValue(row, String(columnId)),

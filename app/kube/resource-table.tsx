@@ -428,20 +428,20 @@ export function ResourceTable() {
         };
         setResourceConfig(updatedConfig);
       }}
-      onCellFocus={({ row, columnId, value }) => {
-        console.log("Cell focused:", { row, value });
-        if (!columnId) {
+      onCellFocus={({ row, column, value }) => {
+        // console.log("Cell focused:", { row, value });
+        if (!column) {
           removeGroup("Cell Actions");
           return;
         }
         addGroup("Cell Actions", [
           {
             key: "cell-copy",
-            name: `Copy ${String(value).substring(0, 20)}...`,
+            name: `Copy '${column.header}' value to clipboard`,
             // icon: Copy,
             onSelect: () => {
               navigator.clipboard.writeText(value);
-              setOpen(false)
+              setOpen(false);
             },
           },
         ]);
