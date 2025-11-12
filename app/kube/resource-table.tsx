@@ -7,7 +7,7 @@ import {
   DataTableRef,
 } from "@/components/ui/data-table";
 import { useKubeStore } from "@/stores/kube";
-import { get, merge, round } from "lodash";
+import { add, get, merge, round } from "lodash";
 import { useKubeDataStore } from "@/stores/kube-data";
 import { DateTime, Duration } from "luxon";
 import humanizeDuration from "humanize-duration";
@@ -34,6 +34,7 @@ import {
   TooltipContent,
 } from "@/components/ui/tooltip";
 import { useCommandStore } from "@/stores/command";
+import { YamlEditorDialog } from "@/components/ui/yaml-editor-dialog";
 
 export type ResourceType =
   | "pods"
@@ -345,6 +346,13 @@ export function ResourceTable() {
   const { resources } = useKubeDataStore();
   const { addGroup, removeGroup, setOpen } = useCommandStore();
   const dataTableRef = useRef<DataTableRef>(null);
+  const [yamlDialogOpen, setYamlDialogOpen] = React.useState(false);
+  const [yamlDialogParams, setYamlDialogParams] = React.useState<{
+    resourceType: string;
+    resourceName: string;
+    namespace?: string;
+    readOnly?: boolean;
+  } | null>(null);
   const columns = React.useMemo(() => {
     return getColumnsForResourceType(
       (selectedResourceType as ResourceType) ?? undefined
@@ -390,62 +398,111 @@ export function ResourceTable() {
   }, []);
 
   return (
-    <DataTable
-      ref={dataTableRef}
-      data={resources || []}
-      columns={columns}
-      loading={loading}
-      className="flex-1 flex flex-col min-h-0"
-      onExport={(format) => {
-        console.log("Export requested:", format);
-        // Add custom export functionality here
-      }}
-      onColumnVisibilityChange={(colId, isVisible) => {
-        // console.log("Column visibility changed:", { colId, isVisible });
-        if (!selectedResourceType || !setResourceConfig) return;
-        const updatedConfig = {
-          [selectedResourceType]: {
-            columns: {
-              [colId]: {
-                hidden: !isVisible,
+    <>
+      <DataTable
+        ref={dataTableRef}
+        data={resources || []}
+        columns={columns}
+        loading={loading}
+        className="flex-1 flex flex-col min-h-0"
+        onExport={(format) => {
+          console.log("Export requested:", format);
+          // Add custom export functionality here
+        }}
+        onColumnVisibilityChange={(colId, isVisible) => {
+          // console.log("Column visibility changed:", { colId, isVisible });
+          if (!selectedResourceType || !setResourceConfig) return;
+          const updatedConfig = {
+            [selectedResourceType]: {
+              columns: {
+                [colId]: {
+                  hidden: !isVisible,
+                },
               },
             },
-          },
-        };
-        setResourceConfig(updatedConfig);
-      }}
-      onColumnWidthChange={(col, width) => {
-        if (!selectedResourceType || !setResourceConfig) return;
-        console.log(`column width changed`, col, width);
-        const updatedConfig = {
-          [selectedResourceType]: {
-            columns: {
-              [col]: {
-                width: width,
+          };
+          setResourceConfig(updatedConfig);
+        }}
+        onColumnWidthChange={(col, width) => {
+          if (!selectedResourceType || !setResourceConfig) return;
+          console.log(`column width changed`, col, width);
+          const updatedConfig = {
+            [selectedResourceType]: {
+              columns: {
+                [col]: {
+                  width: width,
+                },
               },
             },
-          },
-        };
-        setResourceConfig(updatedConfig);
-      }}
-      onCellFocus={({ row, column, value }) => {
-        // console.log("Cell focused:", { row, value });
-        if (!column) {
-          removeGroup("Cell Actions");
-          return;
-        }
-        addGroup("Cell Actions", [
-          {
-            key: "cell-copy",
-            name: `Copy '${column.header}' value to clipboard`,
-            // icon: Copy,
-            onSelect: () => {
-              navigator.clipboard.writeText(value);
-              setOpen(false);
+          };
+          setResourceConfig(updatedConfig);
+        }}
+        onCellFocus={({ row, column, value }) => {
+          // console.log("Cell focused:", { row, value });
+          if (!column) {
+            removeGroup("Cell Actions");
+            removeGroup("Row Actions");
+            return;
+          }
+          addGroup("Cell Actions", [
+            {
+              key: "cell-copy",
+              name: `Copy '${column.header}' value to clipboard`,
+              // icon: Copy,
+              onSelect: () => {
+                navigator.clipboard.writeText(value);
+                setOpen(false);
+              },
             },
-          },
-        ]);
-      }}
-    />
+          ]);
+          addGroup("Row Actions", [
+            {
+              key: "edit-yaml",
+              name: "Edit YAML",
+              onSelect: () => {
+                const resourceType = row.kind.toLowerCase();
+                const resourceName = row.metadata.name;
+                const namespace = row.metadata.namespace;
+                setYamlDialogParams({
+                  resourceType,
+                  resourceName,
+                  namespace,
+                  readOnly: false,
+                });
+                setYamlDialogOpen(true);
+                setOpen(false);
+              },
+            },
+            {
+              key: "view-yaml",
+              name: "View YAML",
+              onSelect: () => {
+                const resourceType = row.kind.toLowerCase();
+                const resourceName = row.metadata.name;
+                const namespace = row.metadata.namespace;
+                setYamlDialogParams({
+                  resourceType,
+                  resourceName,
+                  namespace,
+                  readOnly: true,
+                });
+                setYamlDialogOpen(true);
+                setOpen(false);
+              },
+            },
+          ]);
+        }}
+      />
+      {yamlDialogParams && (
+        <YamlEditorDialog
+          open={yamlDialogOpen}
+          onOpenChange={setYamlDialogOpen}
+          resourceType={yamlDialogParams.resourceType}
+          resourceName={yamlDialogParams.resourceName}
+          namespace={yamlDialogParams.namespace}
+          readOnly={yamlDialogParams.readOnly}
+        />
+      )}
+    </>
   );
 }

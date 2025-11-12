@@ -78,6 +78,9 @@ const initializer: StateCreator<CommandState> = (set, get) => ({
   },
   subGroup: [],
   groupSorting: [
+    "Row Actions",
+    "Cell Actions",
+    "Dashboard",
     "Kubernetes",
     "Network",
     "Databases",

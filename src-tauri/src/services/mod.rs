@@ -94,7 +94,9 @@ pub mod commands {
             kube_get_api_groups,
             kube_get_api_group_resources,
             kube_trigger_cronjob,
-            run_kubectl
+            run_kubectl,
+            apply_yaml,
+            get_clean_yaml
         ]
     }
 }

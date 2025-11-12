@@ -96,6 +96,7 @@ export function CommandMenu() {
           {Object.entries(displayGroups)
             .filter(([_, group]) => group.length > 0)
             .sort(([a], [b]) => {
+              // console.log("Sorting", { a, b }, groupSorting.indexOf(a), groupSorting.indexOf(b));
               return groupSorting.indexOf(a) - groupSorting.indexOf(b);
             })
             .map(([groupKey, group]) => (

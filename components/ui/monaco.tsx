@@ -6,7 +6,7 @@ import {debounce} from 'lodash'
 
 // loader.config({monaco: _monaco})
 
-export default function Monaco({height, defaultLanguage, theme, ...props}: EditorProps): React.ReactNode {
+export default function Monaco({height, defaultLanguage, theme, onCmdEnter, ...props}: EditorProps & { onCmdEnter?: () => void }): React.ReactNode {
   const editorRef = useRef<HTMLDivElement>(null)
   const [editor, setEditor] = useState<editorNS.IStandaloneCodeEditor | null>(null)
   useEffect(() => {
@@ -40,10 +40,14 @@ export default function Monaco({height, defaultLanguage, theme, ...props}: Edito
       },
     })
     monaco.editor.setTheme('vs-dark')
+
+    if (onCmdEnter) {
+      editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, onCmdEnter)
+    }
   }
 
   return (
-    <div ref={editorRef} className="h-full">
+    <div ref={editorRef} className="h-full min-h-0 flex-1">
       <Editor defaultLanguage={defaultLanguage ?? 'javascript'}
               theme={theme ?? 'vs-dark'} {...props} onMount={onMount}
               options={{

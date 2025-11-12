@@ -2,16 +2,6 @@
 
 import Button from "@/components/ui/button";
 import { Combobox, ValueData } from "@/components/ui/combobox";
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@/components/ui/drawer";
 import { PageTitle } from "@/components/ui/typography";
 import { RefreshCwIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -22,36 +12,11 @@ import { useKubeStore } from "@/stores/kube";
 import { HoverCard, HoverCardContent } from "@/components/ui/hover-card";
 import { HoverCardTrigger } from "@radix-ui/react-hover-card";
 import { allResourceTypes, ResourceTable } from "./resource-table";
-import { ResourceTypeDropdown } from "./resource-type-dropdown";
 import { run } from "@/lib/utils";
 import { useKubeDataStore } from "@/stores/kube-data";
 import { useCommandStore } from "@/stores/command";
+import { YamlEditorDialog } from "@/components/ui/yaml-editor-dialog";
 
-function ContextDropdown({
-  contexts,
-  onChange,
-}: {
-  contexts: ValueData<NamedContext>[];
-  onChange?: (context: NamedContext) => void;
-}) {
-  const { context: currentContext, setCurrentContext } = useKubeStore();
-  return (
-    <Combobox
-      data={contexts}
-      idFn={(c) => c?.name || ""}
-      displayFn={(item) =>
-        `${item?.name || ""} (${item?.context.namespace || "default"})`
-      }
-      value={contexts.find((c) => c.value.name === currentContext)?.value}
-      placeholder="Context"
-      onChange={(v) => {
-        const selected = contexts.find((c) => c.value.name === v);
-        onChange && selected && onChange(selected.value);
-        setCurrentContext?.(selected?.value.name!);
-      }}
-    />
-  );
-}
 
 function HoverInfo({
   text,
@@ -95,6 +60,10 @@ export default function KubePage() {
     enterSubgroup,
     back: exitSubgroup,
   } = useCommandStore();
+
+  const [yamlDialogOpen, setYamlDialogOpen] = useState(false);
+  const [yamlResourceType, setYamlResourceType] = useState('');
+  const [yamlResourceName, setYamlResourceName] = useState('');
 
   const fetchResources = async () => {
     if (!selectedResourceType || !currentContext) return;
@@ -263,6 +232,16 @@ export default function KubePage() {
       </PageTitle>
       {/* <ContextInfo /> */}
       <ResourceTable />
+
+      <YamlEditorDialog
+        open={yamlDialogOpen}
+        onOpenChange={setYamlDialogOpen}
+        resourceType={yamlResourceType}
+        resourceName={yamlResourceName}
+        namespace={namespace}
+        context={currentContext}
+        readOnly={false}
+      />
     </div>
   );
 }
