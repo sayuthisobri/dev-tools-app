@@ -1,14 +1,6 @@
 "use client";
 
-import React, {
-  useState,
-  useMemo,
-  useCallback,
-  useRef,
-  use,
-  useEffect,
-  FC,
-} from "react";
+import React, { useState, useCallback, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -16,41 +8,25 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  DropdownMenuCheckboxItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { Search, Download, RefreshCw, Loader2, Settings } from "lucide-react";
+import { Search, Download, RefreshCw, Loader2 } from "lucide-react";
 import {
   Grid,
+  HeaderMenu,
   IApi,
-  ICellProps,
   IColumn,
-  IColumnConfig,
-  IRow,
   WillowDark,
 } from "@svar-ui/react-grid";
-import { get } from "lodash";
+import { debounce, get } from "lodash";
 
 // Enhanced types
-export interface DataTableColumn extends IColumn {}
-
-export interface DataTableProps<T extends { [key: string]: any }> {
-  data: T[];
-  columns: DataTableColumn[];
-  loading?: boolean;
-  error?: string;
-  emptyMessage?: string;
-  enableGlobalSearch?: boolean;
-  className?: string;
-  onExport?: (format: "csv" | "json") => void;
-  onRefresh?: () => void;
-  title?: string;
-  subtitle?: string;
+export interface DataTableColumn extends IColumn {
+  autoWidth?: "data" | "header";
 }
 
 export interface DataTableRef {
   focusSearch: () => void;
+  isFocused?: () => boolean;
 }
 
 // Utility functions
@@ -81,7 +57,27 @@ const transformColumnsForGrid = (dataTableColumns: DataTableColumn[]) => {
       } as IColumn)
   );
 };
-
+export interface DataTableProps<T extends { [key: string]: any }> {
+  data: T[];
+  columns: DataTableColumn[];
+  loading?: boolean;
+  error?: string;
+  errorMessage?: string;
+  enableGlobalSearch?: boolean;
+  className?: string;
+  onExport?: (format: "csv" | "json") => void;
+  onRefresh?: () => void;
+  onColumnVisibilityChange?: (columnId: string, isVisible: boolean) => void;
+  onColumnWidthChange?: (columnId: string, newWidth: number) => void;
+  onCellFocus?: (cell: {
+    rowId: string;
+    columnId: string;
+    row: any;
+    value: any;
+  }) => void;
+  title?: string;
+  subtitle?: string;
+}
 // Main DataTable component
 export const DataTable = React.forwardRef<DataTableRef, DataTableProps<any>>(
   (
@@ -90,39 +86,91 @@ export const DataTable = React.forwardRef<DataTableRef, DataTableProps<any>>(
       columns,
       loading = false,
       error,
-      emptyMessage = "No data available",
+      errorMessage: errorMessage = "No data available",
       enableGlobalSearch = true,
       className = "",
       onExport,
       onRefresh,
+      onColumnVisibilityChange,
+      onColumnWidthChange: _onColumnWidthChange,
+      onCellFocus,
       title,
       subtitle,
     },
     ref
   ) => {
     // State management
-    const [globalFilter, setGlobalFilter] = useState("");
+    const [currentFilter, setCurrentFilter] = useState("");
     const [api, setApi] = useState<IApi | null>(null);
-    const [columnVisibility, setColumnVisibility] = useState<Record<string, boolean>>({});
+    const [filteredLength, setFilteredLength] = useState(data.length);
     const searchInputRef = useRef<HTMLInputElement>(null);
+    const onColumnWidthChange =
+      _onColumnWidthChange && debounce(_onColumnWidthChange, 100);
 
-    // Filter data
-    useEffect(() => {
-      if (!globalFilter || !enableGlobalSearch || !api) return;
+    function onGridInit(api: IApi): void {
+      setApi(api);
+      api.on("resize-column", ({ inProgress, id, width, auto }) => {
+        // console.log("Column resized:", { inProgress, id, width, auto });
+        if (inProgress || isNaN(width ?? NaN)) return;
+        // console.log("Column resized exec:", { inProgress, id, width, auto });
+        onColumnWidthChange?.(id, width!);
+        // onColumnWidthChange?.(columnId, newWidth);
+      });
 
-      api.exec("filter-rows", {
+      api.on("hide-column", ({ id, mode }) => {
+        // console.trace("Column hidden:", { id, mode });
+        onColumnVisibilityChange?.(id, !mode);
+      });
+
+      api.on("focus-cell", ({ row: rid, column: columnId, ...all }) => {
+        const row = rid && api.getRow(rid);
+        onCellFocus?.({
+          columnId,
+          rowId: rid,
+          row,
+          value: getNestedValue(row, String(columnId)),
+        });
+      });
+    }
+    // const handleAutoColumnWidth = debounce(() => {
+    //   if (!api) return;
+    //   columns
+    //     .filter((col) => col.autoWidth)
+    //     .forEach((col) => {
+    //       const key = String(col.id);
+
+    //       api.exec("resize-column", {
+    //         id: key,
+    //         auto: col.autoWidth,
+    //       });
+    //     });
+    // }, 200);
+
+    const debouncedFilter = debounce((keyword: string) => {
+      setFilteredLength(data.length);
+      api?.exec("filter-rows", {
         filter: (row: any) => {
-          console.log("Filtering row", { row, globalFilter });
-          return gridColumns.some((col) => {
+          // console.log("Filtering row", { row, globalFilter });
+          const match = gridColumns.some((col) => {
             // console.log("Filtering", { row, col })
             const value = getNestedValue(row, String(col.id));
             return formatCellValue(value)
               .toLowerCase()
-              .includes(globalFilter.toLowerCase());
+              .includes(keyword.toLowerCase());
           });
+          if (!match && filteredLength > 0) {
+            setFilteredLength((prev) => prev - 1);
+          }
+          return match;
         },
       });
-    }, [data, columns, globalFilter, enableGlobalSearch]);
+    }, 200);
+
+    // Filter data
+    useEffect(() => {
+      if (!currentFilter || !enableGlobalSearch || !api) return;
+      debouncedFilter(currentFilter);
+    }, [data, columns, currentFilter, enableGlobalSearch]);
 
     // Focus search method
     const focusSearch = useCallback(() => {
@@ -132,12 +180,17 @@ export const DataTable = React.forwardRef<DataTableRef, DataTableProps<any>>(
     // Expose focusSearch method via ref
     React.useImperativeHandle(ref, () => ({
       focusSearch,
+      isFocused: () => document.activeElement === searchInputRef.current,
     }));
 
     // Grid implementation
     const gridColumns = React.useMemo(() => {
       return transformColumnsForGrid(columns);
     }, [columns]);
+
+    // useEffect(() => {
+    //   if (columns.length > 0) handleAutoColumnWidth();
+    // }, [columns]);
 
     // Loading state
     if (loading) {
@@ -198,25 +251,8 @@ export const DataTable = React.forwardRef<DataTableRef, DataTableProps<any>>(
       );
     }
 
-    function handleColumnVisibilityChange(columnId: string, isVisible: boolean) {
-      setColumnVisibility(prev => ({
-        ...prev,
-        [columnId]: isVisible
-      }));
-      api?.exec("hide-column", {
-        id: columnId,
-        mode: !isVisible,
-      });
-    }
-
-    function onGridInit(api: IApi): void {
-      setApi(api);
-    }
-
     return (
-      <div
-        className={`space-y-2 ${className} flex flex-col h-full flex-1 min-h-0`}
-      >
+      <div className={`space-y-2 ${className} flex flex-col flex-1 min-h-0`}>
         {/* Header */}
         {(title || enableGlobalSearch) && (
           <div className="flex items-center justify-between">
@@ -225,41 +261,23 @@ export const DataTable = React.forwardRef<DataTableRef, DataTableProps<any>>(
               {subtitle && <p className="text-sm text-gray-600">{subtitle}</p>}
             </div>
             <div className="flex items-center space-x-2">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="ml-auto h-8">
-                    <Settings className="h-4 w-4" />
-                    <span className="sr-only">Toggle columns</span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-[150px]">
-                  <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  {columns.map((column) => {
-                    const key = String(column.id);
-                    return (
-                      <DropdownMenuCheckboxItem
-                        key={key}
-                        className="capitalize"
-                        checked={columnVisibility[key] ?? true}
-                        onCheckedChange={(value) =>
-                          handleColumnVisibilityChange(key, !!value)
-                        }
-                      >
-                        <div className="flex items-center gap-2">
-                          {String(column.header)}
-                        </div>
-                      </DropdownMenuCheckboxItem>
-                    );
-                  })}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {enableGlobalSearch && (
+                <div className="relative">
+                  <Search className="absolute left-2 top-2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    ref={searchInputRef}
+                    placeholder="Search here"
+                    value={currentFilter}
+                    onChange={(event) => setCurrentFilter(event.target.value)}
+                    className="h-8 pl-8 pr-3 py-2 w-[200px]"
+                  />
+                </div>
+              )}
               {onExport && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="outline" size="sm">
-                      <Download className="h-4 w-4 mr-2" />
-                      Export
+                      <Download className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
@@ -281,27 +299,33 @@ export const DataTable = React.forwardRef<DataTableRef, DataTableProps<any>>(
           </div>
         )}
 
-        {/* Global search and filters */}
-        <div className="flex items-center space-x-2">
-          {enableGlobalSearch && (
-            <div className="relative flex-1">
-              <Search className="absolute left-2 top-2 h-4 w-4 text-muted-foreground" />
-              <Input
-                ref={searchInputRef}
-                placeholder="Filter rows..."
-                value={globalFilter}
-                onChange={(event) => setGlobalFilter(event.target.value)}
-                className="pl-8 h-8"
-              />
-            </div>
-          )}
-        </div>
-
         {/* Grid */}
-        <div className="min-h-0">
-          <WillowDark>
-            <Grid data={data} columns={gridColumns} init={onGridInit} />
-          </WillowDark>
+        <div className="min-h-0 flex flex-col gap-2">
+          {(data.length === 0 && (
+            <div className="flexjustify-center">
+              <div className="flex space-x-2">
+                <span>No data</span>
+              </div>
+            </div>
+          )) ||
+            (data.length > 0 && (
+              <WillowDark>
+                {/* <Tooltip api={api as any}> */}
+                <HeaderMenu api={api!}>
+                  <Grid
+                    data={data}
+                    columns={gridColumns}
+                    init={onGridInit}
+                    sizes={{ rowHeight: 26 }}
+                  />
+                </HeaderMenu>
+                {/* </Tooltip> */}
+              </WillowDark>
+            ))}
+          <div className="text-xs  text-gray-300">
+            Showing: {currentFilter.length > 0 && `${filteredLength} from`}{" "}
+            {data.length} {data.length > 1 ? "records" : "record"}
+          </div>
         </div>
       </div>
     );

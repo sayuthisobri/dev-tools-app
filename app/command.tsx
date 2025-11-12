@@ -5,54 +5,131 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from "@/components/ui/command"
-import React from "react"
-import { useRouter } from 'next/navigation'; 
+  CommandShortcut,
+} from "@/components/ui/command";
+import React, { useRef } from "react";
+import { useRouter } from "next/navigation";
+import { set } from "lodash";
+import { useCommandStore } from "@/stores/command";
 
 export function CommandMenu() {
-  const [open, setOpen] = React.useState(false);
+  const {
+    isOpen,
+    setOpen,
+    groups,
+    setNavigate,
+    groupSorting,
+    inputMode,
+    setInputMode,
+    subgroupMode,
+    subgroupGroups,
+    back,
+    inputValue,
+    setInputValue,
+  } = useCommandStore();
+  const displayGroups = subgroupMode ? subgroupGroups : groups;
   const router = useRouter();
+  const inputRef = useRef<HTMLInputElement>(null);
+  React.useEffect(() => {
+    setNavigate(router.push);
+  }, [router, setNavigate]);
+
   React.useEffect(() => {
     const onKeydown = (e: KeyboardEvent) => {
-      if (e.key === "a" && (e.metaKey || e.ctrlKey)) {
+      // if (e.key === "a" && (e.metaKey || e.ctrlKey)) {
+      //   e.preventDefault();
+      //   setOpen((open) => !open);
+      // }
+      if (e.key === ":") {
+        // if current target is input, do nothing
+        if (e.target instanceof HTMLInputElement) {
+          return;
+        }
         e.preventDefault();
-        setOpen((open) => !open);
+        setOpen(true);
       }
     };
     document.addEventListener("keydown", onKeydown);
     return () => document.removeEventListener("keydown", onKeydown);
   }, []);
 
-  const links : { name: string; href: string; keywords?: string[] }[] = [
-    { name: "Dashboard", href: "/", keywords: ["home", "main"] },
-    { name: "Kubernetes", href: "/kube", keywords: ["k8s", "kube"] },
-    { name: "Network", href: "/network" },
-    { name: "Databases", href: "/databases" },
-    { name: "Http Client", href: "/http" },
-    { name: "SOAP", href: "/soap" },
-    { name: "Files", href: "/files" },
-    { name: "Settings", href: "/settings" },
-  ];
-
   return (
-    <CommandDialog open={open} onOpenChange={setOpen}>
-      <CommandInput placeholder="Type a command or search..." />
-      <CommandList>
-        <CommandEmpty>No results found 😅</CommandEmpty>
-        <CommandGroup heading="Suggestions">
-          {links.map((link) => (
-            <CommandItem key={link.href} keywords={link.keywords || []}
-              onSelect={() => {
-                console.trace("push link", link.href);
-                router.push(link.href);
-                setOpen(false);
-              }}
-            >
-              {link.name}
-            </CommandItem>
-          ))}
-        </CommandGroup>
-      </CommandList>
+    <CommandDialog
+      open={isOpen}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (!o) {
+          setInputMode({ active: false });
+        }
+      }}
+      commandProps={{
+        onKeyDown: (e) => {
+          if (e.key === "Escape" && (subgroupMode || inputValue.length > 0)) {
+            e.preventDefault();
+            e.stopPropagation();
+            back();
+            setOpen(true);
+          }
+        },
+      }}
+    >
+      <CommandInput
+        ref={inputRef}
+        value={inputValue}
+        onValueChange={setInputValue}
+        placeholder={
+          inputMode.active
+            ? inputMode.placeholder || "Type a command or search..."
+            : "Type a command or search..."
+        }
+        onKeyDown={(e) => {
+          if (inputMode.active && e.key === "Enter" && inputMode.onSubmit) {
+            inputMode.onSubmit((e.target as HTMLInputElement).value);
+            setOpen(false);
+            setInputMode({ active: false });
+          }
+        }}
+      />
+      {!inputMode.active && (
+        <CommandList>
+          <CommandEmpty>No results found 😅</CommandEmpty>
+          {Object.entries(displayGroups)
+            .filter(([_, group]) => group.length > 0)
+            .sort(([a], [b]) => {
+              return groupSorting.indexOf(a) - groupSorting.indexOf(b);
+            })
+            .map(([groupKey, group]) => (
+              <CommandGroup key={groupKey} heading={groupKey}>
+                {group.map((item) => (
+                  <CommandItem
+                    key={item.key}
+                    onSelect={item.onSelect}
+                    keywords={item.keywords || []}
+                  >
+                    {item.name}
+                    {item.shortcut && (
+                      <CommandShortcut>{item.shortcut}</CommandShortcut>
+                    )}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            ))}
+
+          {/* <CommandGroup heading="Modules">
+            {links.map((link) => (
+              <CommandItem key={link.href} keywords={link.keywords || []}
+                onSelect={() => {
+                  // console.trace("push link", link.href);
+                  router.push(link.href);
+                  setOpen(false);
+                }}
+              >
+                {link.name}
+              </CommandItem>
+            ))}
+          </CommandGroup> */}
+        </CommandList>
+      )}
     </CommandDialog>
   );
 }

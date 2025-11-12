@@ -84,7 +84,10 @@ export interface ClusterInfo {
   insecureSkipTlsVerify?: boolean;
 }
 
-export function handleAuthError(reason: any): PromiseLike<never> {
+export function handleAuthError(
+  reason: any,
+  then?: () => void
+): PromiseLike<never> {
   console.error("Authentication error:", reason);
   if (
     isObjectLike(reason) &&
@@ -99,6 +102,9 @@ export function handleAuthError(reason: any): PromiseLike<never> {
       code === "Unauthorized" ||
       message.includes("auth exec")
     ) {
+      if (then) {
+        then();
+      }
       return Promise.reject({
         code: code ?? 401,
         message: `Authentication error`,

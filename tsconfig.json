@@ -56,7 +56,7 @@
     //   "react-dom"
     // ],
     // Performance optimizations
-    "exactOptionalPropertyTypes": true,
+    "exactOptionalPropertyTypes": false,
     "noPropertyAccessFromIndexSignature": true,
     // Next.js 15 specific optimizations
     "forceConsistentCasingInFileNames": true,
